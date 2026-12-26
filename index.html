@@ -141,6 +141,13 @@
         .history-title { font-size: 1.1rem; font-weight: bold; color: #4caf50; margin-bottom: 6px; }
         .history-comment { font-size: 0.95rem; color: #ddd; white-space: pre-wrap; }
 
+        /* Benchmarks */
+        #reps-box { display: none; justify-content: center; gap: 10px; margin: 15px 0; }
+        #reps-box button { background-color: #2c3e50; color: white; font-size: 1.6rem; width: 60px; padding: 8px; }
+        #reps-input { width: 110px; font-size: 1.8rem; text-align: center; background: #181818; color: white; border: 1px solid #555; border-radius: 8px; }
+        #benchmark-info { color: #4caf50; font-weight: bold; margin-bottom: 15px; }
+        #benchmark-info:empty { display: none; }
+
         /* Önska en ändring */
         #wish-btn { background-color: #555; color: white; font-size: 0.95rem; padding: 12px 18px; }
         #wish-screen label, #wish-screen p { display: block; color: #ddd; line-height: 1.4; margin: 0 0 12px; }
@@ -154,9 +161,13 @@
     <div id="menu-screen">
         <h1>Välj dagens pass 💪</h1>
         <p style="color: #bbb; margin-bottom: 20px;">Välj vilket träningspass du vill köra idag:</p>
-        <button class="workout-option-btn" onclick="selectWorkout('main')">
-            🏋️‍♀️ Huvudpass (Rehab & Styrka Fas 2)
-            <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Ca 57 minuter</div>
+        <button class="workout-option-btn" onclick="selectWorkout('a')">
+            🏋️‍♀️ Pass A
+            <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Knäböj, step-ups, ryggresning. Ca 44 minuter</div>
+        </button>
+        <button class="workout-option-btn" onclick="selectWorkout('b')">
+            🏋️‍♀️ Pass B
+            <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Split squats, stepdowns, RDL. Ca 46 minuter</div>
         </button>
         <button class="workout-option-btn" onclick="selectWorkout('short')" style="border-color: #ff9800;">
             ⚡ Kort Återhämtningspass
@@ -177,6 +188,12 @@
         <h1 id="exercise-name">Gör dig redo!</h1>
         <div id="description">Tryck på start när du är redo att börja passet.</div>
         <div id="timer">00:00</div>
+        <div id="reps-box">
+            <button onclick="changeReps(-1)" aria-label="En rep mindre">−</button>
+            <input id="reps-input" type="number" inputmode="numeric" min="1" max="200" placeholder="Antal" aria-label="Antal reps">
+            <button onclick="changeReps(1)" aria-label="En rep mer">+</button>
+        </div>
+        <div id="benchmark-info" role="status"></div>
         <div id="up-next">Nästa: -</div>
         
         <div class="btn-group" id="controls-group">
@@ -202,6 +219,7 @@
     <!-- SKÄRM 3: TRÄNINGSHISTORIK -->
     <div id="history-screen">
         <h1>Träningsdagbok 📜</h1>
+        <div id="benchmark-list" style="text-align: left;"></div>
         <div class="history-list" id="history-container">
             <!-- Här hamnar sparade pass -->
         </div>
@@ -214,8 +232,8 @@
         <label for="wish-text">Vad vill du ändra? Skriv vilket pass, vilken övning och tid eller antal set.</label>
         <textarea id="wish-text" maxlength="500" placeholder="Skriv här..."></textarea>
         <p>Tryck på ett exempel om du vill utgå från det:</p>
-        <button class="wish-example" onclick="useWishExample(this)">Huvudpasset: öka plankan med 60 sekunder</button>
-        <button class="wish-example" onclick="useWishExample(this)">Huvudpasset: lägg till ett set Y-raises</button>
+        <button class="wish-example" onclick="useWishExample(this)">Pass A: öka plankan med 15 sekunder</button>
+        <button class="wish-example" onclick="useWishExample(this)">Pass B: lägg till ett set Y-raises</button>
         <button class="wish-example" onclick="useWishExample(this)">Korta passet: gör varje vila 10 sekunder längre</button>
         <p id="wish-status" role="status" style="color: #ff9800; margin-top: 12px;"></p>
         <div class="btn-group">
@@ -226,101 +244,144 @@
 </div>
 
 <script>
-    // 1. HUVUDTRÄNINGSPASSET
-    const mainWorkoutProgram = [
-        { name: "Den utrustning du behöver", duration: 15, desc: "Du behöver en ryggextensionmaskin, en trappa, en vägg, hantlar, gummiband och medicinboll" },
-        { name: "Jägarvila med vikt (Set 1 av 3)", duration: 60, desc: "Glid ner mot väggen, ca 90 grader i knäna eller lite högre om knät säger ifrån. Håll en lätt vikt mot bröstet." },
-        { name: "Byt till planka", duration: 15, desc: "Lägg ner vikten och ställ dig på underarmarna." },
-        { name: "Planka (Set 1 av 3) (Lätt vikt på ryggen)", duration: 60, desc: "Underarmar och tår, rak kropp och spänd mage. Ta bort vikten om ländryggen börjar svanka." },
-        { name: "Vila (Mellan varven)", duration: 30, desc: "Andas. Snart jägarvila igen." },
-        { name: "Jägarvila med vikt (Set 2 av 3)", duration: 60, desc: "Glid ner mot väggen, ca 90 grader i knäna eller lite högre om knät säger ifrån. Håll en lätt vikt mot bröstet." },
-        { name: "Byt till planka", duration: 15, desc: "Lägg ner vikten och ställ dig på underarmarna." },
-        { name: "Planka (Set 2 av 3) (Lätt vikt på ryggen)", duration: 60, desc: "Underarmar och tår, rak kropp och spänd mage. Ta bort vikten om ländryggen börjar svanka." },
-        { name: "Vila (Mellan varven)", duration: 30, desc: "Andas. Snart jägarvila igen." },
-        { name: "Jägarvila med vikt (Set 3 av 3)", duration: 60, desc: "Glid ner mot väggen, ca 90 grader i knäna eller lite högre om knät säger ifrån. Håll en lätt vikt mot bröstet." },
-        { name: "Byt till planka", duration: 15, desc: "Lägg ner vikten och ställ dig på underarmarna." },
-        { name: "Planka (Set 3 av 3) (Lätt vikt på ryggen)", duration: 60, desc: "Underarmar och tår, rak kropp och spänd mage. Ta bort vikten om ländryggen börjar svanka." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gå till trappan och hämta hantlarna." },
+    // 1. PASS A OCH PASS B (samma uppvärmning, olika huvudövningar)
+    const passAProgram = [
+        { name: "Den utrustning du behöver", duration: 15, desc: "Lätt vikt, 10 kg kettlebell, hälkilar, stadig stol, 2 hantlar på 3 kg, trappa, vägg, ryggmaskin, strumpor, tibbar och gummiband." },
         { name: "Trappgång (Excentrisk) (2x3kg)", duration: 120, desc: "Gå upp (skippa ett steg). Gå ner extremt långsamt. Håll en 3 kg hantel i varje hand." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Lägg ner hantlarna. Snart små pogohopp, ta stöd mot väggen eller räcket." },
+        { name: "Vila", duration: 30, desc: "Lägg ner hantlarna och gå till golvet. Snart planka." },
+        { name: "Planka, så länge du kan", duration: 60, stopwatch: "plank", desc: "Underarmar och tår, rak kropp och spänd mage, utan vikt. Stoppa när höften sjunker eller ländryggen svankar." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Ställ dig vid väggen." },
+        { name: "Jägarvila, så länge du kan", duration: 60, stopwatch: "wallsit", desc: "Ryggen mot väggen, ca 90 grader i knäna, utan vikt. Sitt på samma höjd varje gång. Stoppa om knät gör mer ont än 3 av 10." },
+        { name: "Vila", duration: 45, desc: "Skaka loss benen. Snart små pogohopp, ta stöd mot väggen eller räcket." },
         { name: "Pogohopp (Set 1 av 2) (Kroppsvikt)", duration: 15, desc: "10 små, lätta studsar på två ben med stöd. Knappt från golvet, mjuka knän. Hoppa över om knät är svullet eller gör mer ont än 3 av 10." },
-        { name: "Vila (Mellan set)", duration: 30, desc: "Känn efter hur knät mår." },
+        { name: "Vila", duration: 30, desc: "Känn efter hur knät mår." },
         { name: "Pogohopp (Set 2 av 2) (Kroppsvikt)", duration: 15, desc: "10 små, lätta studsar på två ben med stöd. Knappt från golvet, mjuka knän. Hoppa över om knät är svullet eller gör mer ont än 3 av 10." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gör dig redo för trippelextension, utan vikt." },
+        { name: "Vila", duration: 30, desc: "Gör dig redo för trippelextension, utan vikt." },
         { name: "Trippelextension (Set 1 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
-        { name: "Vila (Mellan set)", duration: 10, desc: "Kort andning, sedan igen." },
+        { name: "Vila", duration: 10, desc: "Kort andning, sedan igen." },
         { name: "Trippelextension (Set 2 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
-        { name: "Vila (Mellan set)", duration: 10, desc: "Kort andning, sedan igen." },
+        { name: "Vila", duration: 10, desc: "Kort andning, sedan igen." },
         { name: "Trippelextension (Set 3 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Ta en lätt vikt för knäböj." },
-        { name: "Långsam knäböj (Set 1 av 2) (Lätt vikt)", duration: 60, desc: "8 reps. Håll vikten framför kroppen. 3-4 sekunder ner, lugnt upp. Fokus på teknik och kontroll." },
-        { name: "Vila (Mellan set)", duration: 45, desc: "Samma lätta vikt i nästa set." },
-        { name: "Långsam knäböj (Set 2 av 2) (Lätt vikt)", duration: 60, desc: "8 reps. 3-4 sekunder ner. Lika fin teknik i sista repen som i den första." },
-        { name: "Vila (Mellan övningar)", duration: 45, desc: "Hämta en 3 kg hantel till varje hand för raka marklyft." },
-        { name: "Raka marklyft, RDL (Set 1 av 2) (2x3kg)", duration: 50, desc: "10 reps. Mjuka knän och rak rygg. Skjut höften bakåt och för vikterna längs låren tills det stramar på baksidan, 3 sekunder ner. Res dig genom att trycka fram höften." },
-        { name: "Vila (Mellan set)", duration: 45, desc: "Andas lugnt." },
-        { name: "Raka marklyft, RDL (Set 2 av 2) (2x3kg)", duration: 50, desc: "10 reps. Samma lugna tempo. Känns det i ländryggen: gå inte lika djupt." },
-        { name: "Vila (Mellan övningar)", duration: 45, desc: "Ta din lätta vikt och gå till trappan för split squats." },
-        { name: "Tåhävningar (2 ben upp / 1 ben ner) (Kroppsvikt)", duration: 60, desc: "10 reps per ben. Håll dig i något med andra handen, 3-4 sekunder excentriskt på väg ner." },
-        { name: "Byt till split squats", duration: 10, desc: "Ta en 3 kg hantel i varje hand." },
-        { name: "Superset 1: Split Squats på trappa (2x3kg)", duration: 100, desc: "8 reps per ben med en 3 kg hantel i varje hand. Ta det lugnt, tiden räcker till båda benen. Knä över tår för balans och kontroll." },
-        { name: "Byt till tåhävningar", duration: 10, desc: "Ta en lätt vikt." },
-        { name: "Superset 1: Tåhävningar (2 ben upp / 1 ben ner) (Lätt vikt)", duration: 60, desc: "2 ben upp, 1 ben ner, långsamt excentriskt. Sikta på 10 reps per ben." },
-        { name: "Vila (Mellan superset)", duration: 45, desc: "Ett varv till." },
-        { name: "Superset 2: Split Squats, ett trappsteg lägre (Utan vikt)", duration: 100, desc: "8 reps per ben. Sätt främre foten ett trappsteg lägre än förra setet för större rörlighet. Gå bara så djupt som känns bra." },
-        { name: "Byt till tåhävningar", duration: 10, desc: "Ta en lätt vikt." },
-        { name: "Superset 2: Tåhävningar (2 ben upp / 1 ben ner) (Lätt vikt)", duration: 60, desc: "2 ben upp, 1 ben ner, långsamt excentriskt. Sikta på 10 reps per ben." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Redo för Y-raises." },
-        { name: "Y-raises (Set 1) (Utan vikt)", duration: 30, desc: "10 reps utan vikt. Raka armar i ett 'Y'." },
-        { name: "Vila (Mellan set)", duration: 30, desc: "Kort vila." },
-        { name: "Y-raises (Set 2) (Utan vikt)", duration: 30, desc: "10 reps till." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gör dig redo för superset: Dynamisk rygg + Stepdowns." },
-        { name: "Superset 1: Dynamisk Rygg (Set 1) (Utan vikt/Kroppsvikt)", duration: 30, desc: "10 reps. Sänk kontrollerat, dra upp." },
-        { name: "Vila (Mellan övningar)", duration: 20, desc: "Vila innan stepdowns." },
-        { name: "Superset 1: Långsamma Stepdowns (Set 1) (Lätt vikt)", duration: 75, desc: "10 reps per ben med lätt vikt. Håll i dig med andra armen för balans och sänk dig långsamt." },
-        { name: "Vila (Mellan superset)", duration: 20, desc: "Kort vila." },
-        { name: "Superset 2: Dynamisk Rygg (Set 2) (Utan vikt/Kroppsvikt)", duration: 60, desc: "Så många reps du orkar (till failure)." },
-        { name: "Vila (Mellan övningar)", duration: 20, desc: "Vila innan stepdowns." },
-        { name: "Superset 2: Långsamma Stepdowns (Set 2) (Lätt vikt)", duration: 75, desc: "10 reps per ben med lätt vikt. Håll i dig med andra armen för balans och sänk dig långsamt." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gör dig redo för baksidalår glidningar." },
-        { name: "Baksidalår glidningar (Kroppsvikt / Strumpor)", duration: 30, desc: "Behöver strumpor på halt golv, sätt fötterna vid rumpan liggandes på rygg, gå upp med rumpan i glutebridge och glid långsamt med fötterna ifrån kroppen." },
-        { name: "Byt till glutebridge med boll (Vila)", duration: 10, desc: "Ta bollen." },
-        { name: "Glute Bridge + Boll (Medicinboll)", duration: 30, desc: "10-15 reps. Kläm bollen mellan knäna." },
-        { name: "Byt till band (Vila)", duration: 10, desc: "Sätt bandet runt knäna." },
-        { name: "Glute Bridge + Band (Gummiband)", duration: 30, desc: "10-15 reps. Pressa knäna isär." },
-        { name: "Byt till boll (Vila)", duration: 10, desc: "Ta bollen igen." },
-        { name: "Glute Bridge + Boll (Medicinboll)", duration: 30, desc: "10-15 reps. Kläm hårt!" },
-        { name: "Byt till band (Vila)", duration: 10, desc: "På med bandet." },
-        { name: "Glute Bridge + Band (Gummiband)", duration: 30, desc: "10-15 reps." },
-        { name: "Byt till baksidalår glidningar (Vila)", duration: 10, desc: "Fötterna med strumpor på golvet." },
-        { name: "Baksidalår glidningar (Kroppsvikt / Strumpor)", duration: 30, desc: "Sätt fötterna vid rumpan liggandes på rygg, gå upp med rumpan i glutebridge och glid långsamt med fötterna ifrån kroppen." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Ta av bandet. Redo för sidoplanka." },
-        { name: "Sidoplanka (Höger) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Ligg på höger sida. Håll höften uppe." },
-        { name: "Byt sida", duration: 15, desc: "Rulla till vänster." },
-        { name: "Sidoplanka (Vänster) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Stöd på vänster underarm." },
-        { name: "Vila (Mellan set)", duration: 45, desc: "Vila kort." },
-        { name: "Sidoplanka (Höger) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Sista högersidan!" },
-        { name: "Byt sida", duration: 15, desc: "Rulla till vänster." },
-        { name: "Sidoplanka (Vänster) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Sista bålövningen!" },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gör dig redo för superset med Tibs och Sittande rodd." },
-        { name: "Superset 1: Tib raises (Lätt vikt)", duration: 45, desc: "15-20 reps med tibbar och lätt vikt." },
-        { name: "Byt övning (Mellan tibs och rodd)", duration: 15, desc: "Sätt dig tillrätta med gummibandet för rodd." },
-        { name: "Superset 1: Sittandes rodd (Set 1) (Gummiband)", duration: 30, desc: "10 reps. Spänn bålen, tryck ihop skulderbladen, håll armbågarna tätt intill kroppen och dra bakåt." },
-        { name: "Vila (Mellan superset)", duration: 15, desc: "Kort vila inför set 2." },
-        { name: "Superset 2: Tib raises (Lätt vikt)", duration: 45, desc: "15-20 reps med tibbar och lätt vikt." },
-        { name: "Byt övning (Mellan tibs och rodd)", duration: 15, desc: "Sätt dig tillrätta med gummibandet för rodd." },
-        { name: "Superset 2: Sittandes rodd (Set 2) (Gummiband)", duration: 30, desc: "10 reps. Spänn bålen, tryck ihop skulderbladen, håll armbågarna tätt intill kroppen och dra bakåt." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Hämta 3 kg hantlar." },
-        { name: "Superset (Set 1) (2x3kg)", duration: 90, desc: "10 axelpress, 10 lateral raises, 10 bicepscurls. På bicepscurls: stå med ryggen mot väggen och ha hälar, rumpa, axlar och armbågar in mot väggen." },
-        { name: "Vila (Mellan set)", duration: 45, desc: "Vila ordentligt innan sista setet." },
-        { name: "Superset (Set 2) (2x3kg)", duration: 90, desc: "Sista ansträngningen! Du klarar det. På bicepscurls: stå med ryggen mot väggen och ha hälar, rumpa, axlar och armbågar in mot väggen." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Varva ner och gör dig redo för rörlighetsdelen." },
-        { name: "Stretch Vad (Höger ben) (Kroppsvikt)", duration: 30, desc: "Stretcha höger vad statiskt mot vägg eller trappsteg." },
-        { name: "Stretch Vad (Vänster ben) (Kroppsvikt)", duration: 30, desc: "Stretcha vänster vad statiskt mot vägg eller trappsteg." },
-        { name: "Stretch Framsida Lår (Höger ben) (Kroppsvikt)", duration: 30, desc: "Stretcha höger framsida lår." },
-        { name: "Stretch Framsida Lår (Vänster ben) (Kroppsvikt)", duration: 30, desc: "Stretcha vänster framsida lår." },
-        { name: "Stretch Höftböjare (Höger ben) (Kroppsvikt)", duration: 30, desc: "Stretcha höger höftböjare." },
-        { name: "Stretch Höftböjare (Vänster ben) (Kroppsvikt)", duration: 30, desc: "Stretcha vänster höftböjare." },
+        { name: "Vila", duration: 30, desc: "Uppvärmningen är klar!" },
+        { name: "Djup knäböj (Set 1 av 3) (Lätt vikt)", duration: 60, desc: "8 reps. Hälarna på kilarna och vikten framför kroppen. 3-4 sekunder ner, så djupt som känns bra i knät. Känns det lätt tar du lite tyngre i nästa set, högst 10 kg." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Djup knäböj (Set 2 av 3) (Lätt vikt)", duration: 60, desc: "8 reps. Hälarna på kilarna och vikten framför kroppen. 3-4 sekunder ner, så djupt som känns bra i knät. Känns det lätt tar du lite tyngre i nästa set, högst 10 kg." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Djup knäböj (Set 3 av 3) (Lätt vikt)", duration: 60, desc: "8 reps. Hälarna på kilarna och vikten framför kroppen. 3-4 sekunder ner, så djupt som känns bra i knät. Känns det lätt tar du lite tyngre i nästa set, högst 10 kg." },
+        { name: "Vila", duration: 75, desc: "Ställ en stadig stol precis bakom kilarna. Hämta 10 kg kettlebell." },
+        { name: "Knäböj till stol, max reps (10 kg)", duration: 60, reps: "chairsquat", desc: "Håll kettlebellen mot bröstet. Sätt dig lugnt, stanna helt på stolen och res dig. Så många reps du kan med bra teknik. Sluta om knät gör mer ont än 3 av 10." },
+        { name: "Vila", duration: 60, desc: "Gå till trappan för step-ups. Ta 3 kg i varje hand." },
+        { name: "Step-ups (Set 1 av 3) (2x3kg)", duration: 90, desc: "8 reps per ben. Kliv upp med hela foten på steget, sträck höften och gå ner på 3 sekunder." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Step-ups (Set 2 av 3) (2x3kg)", duration: 90, desc: "8 reps per ben. Kliv upp med hela foten på steget, sträck höften och gå ner på 3 sekunder." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Step-ups (Set 3 av 3) (2x3kg)", duration: 90, desc: "8 reps per ben. Kliv upp med hela foten på steget, sträck höften och gå ner på 3 sekunder." },
+        { name: "Vila", duration: 45, desc: "Gå till ryggmaskinen." },
+        { name: "Ryggresning (Set 1 av 3) (Kroppsvikt)", duration: 45, desc: "10 reps. Sänk kontrollerat och res dig till rak linje." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Ryggresning (Set 2 av 3) (Kroppsvikt)", duration: 45, desc: "10 reps. Sänk kontrollerat och res dig till rak linje." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Ryggresning (Set 3 av 3) (Kroppsvikt)", duration: 45, desc: "10 reps. Sänk kontrollerat och res dig till rak linje." },
+        { name: "Vila", duration: 45, desc: "Ta på strumpor och lägg dig på halt golv." },
+        { name: "Baksidalår glidningar (Set 1 av 3) (Strumpor)", duration: 30, desc: "Lyft rumpan och glid långsamt med fötterna ifrån kroppen." },
+        { name: "Vila", duration: 30, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Baksidalår glidningar (Set 2 av 3) (Strumpor)", duration: 30, desc: "Lyft rumpan och glid långsamt med fötterna ifrån kroppen." },
+        { name: "Vila", duration: 30, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Baksidalår glidningar (Set 3 av 3) (Strumpor)", duration: 30, desc: "Lyft rumpan och glid långsamt med fötterna ifrån kroppen." },
+        { name: "Vila", duration: 30, desc: "Ta fram tibbar och gummiband." },
+        { name: "Tib raises (Varv 1 av 3) (Lätt vikt)", duration: 45, desc: "15-20 reps med tibbar." },
+        { name: "Byt till rodd", duration: 15, desc: "Gör dig redo för nästa övning." },
+        { name: "Sittande rodd (Varv 1 av 3) (Gummiband)", duration: 45, desc: "10-12 reps. Spänn bålen, tryck ihop skulderbladen och håll armbågarna nära kroppen." },
+        { name: "Vila", duration: 15, desc: "Ett varv till." },
+        { name: "Tib raises (Varv 2 av 3) (Lätt vikt)", duration: 45, desc: "15-20 reps med tibbar." },
+        { name: "Byt till rodd", duration: 15, desc: "Gör dig redo för nästa övning." },
+        { name: "Sittande rodd (Varv 2 av 3) (Gummiband)", duration: 45, desc: "10-12 reps. Spänn bålen, tryck ihop skulderbladen och håll armbågarna nära kroppen." },
+        { name: "Vila", duration: 15, desc: "Ett varv till." },
+        { name: "Tib raises (Varv 3 av 3) (Lätt vikt)", duration: 45, desc: "15-20 reps med tibbar." },
+        { name: "Byt till rodd", duration: 15, desc: "Gör dig redo för nästa övning." },
+        { name: "Sittande rodd (Varv 3 av 3) (Gummiband)", duration: 45, desc: "10-12 reps. Spänn bålen, tryck ihop skulderbladen och håll armbågarna nära kroppen." },
+        { name: "Vila", duration: 30, desc: "Redo för sidoplanka." },
+        { name: "Sidoplanka höger, så länge du kan", duration: 45, stopwatch: "sideright", desc: "Höger underarm i golvet, rak kropp, utan vikt. Stoppa när höften sjunker eller axeln gör ont." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Rulla sedan över till vänster sida." },
+        { name: "Sidoplanka vänster, så länge du kan", duration: 45, stopwatch: "sideleft", desc: "Vänster underarm i golvet, rak kropp, utan vikt. Stoppa när höften sjunker eller axeln gör ont." },
+        { name: "Vila", duration: 45, desc: "Bra jobbat! Dags att stretcha." },
+        { name: "Stretch Vad (Höger ben)", duration: 30, desc: "Stretcha höger vad lugnt." },
+        { name: "Stretch Vad (Vänster ben)", duration: 30, desc: "Stretcha vänster vad lugnt." },
+        { name: "Stretch Framsida Lår (Höger ben)", duration: 30, desc: "Stretcha höger framsida lår lugnt." },
+        { name: "Stretch Framsida Lår (Vänster ben)", duration: 30, desc: "Stretcha vänster framsida lår lugnt." },
+        { name: "Stretch Höftböjare (Höger ben)", duration: 30, desc: "Stretcha höger höftböjare lugnt." },
+        { name: "Stretch Höftböjare (Vänster ben)", duration: 30, desc: "Stretcha vänster höftböjare lugnt." },
+        { name: "Passet är klart!", duration: 1, desc: "Otroligt bra jobbat!" }
+    ];
+
+    const passBProgram = [
+        { name: "Den utrustning du behöver", duration: 15, desc: "Lätt vikt, 2 hantlar på 3 kg, trappa, vägg, medicinboll och gummiband." },
+        { name: "Trappgång (Excentrisk) (2x3kg)", duration: 120, desc: "Gå upp (skippa ett steg). Gå ner extremt långsamt. Håll en 3 kg hantel i varje hand." },
+        { name: "Vila", duration: 30, desc: "Lägg ner hantlarna och gå till golvet. Snart planka." },
+        { name: "Planka, så länge du kan", duration: 60, stopwatch: "plank", desc: "Underarmar och tår, rak kropp och spänd mage, utan vikt. Stoppa när höften sjunker eller ländryggen svankar." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Ställ dig vid väggen." },
+        { name: "Jägarvila, så länge du kan", duration: 60, stopwatch: "wallsit", desc: "Ryggen mot väggen, ca 90 grader i knäna, utan vikt. Sitt på samma höjd varje gång. Stoppa om knät gör mer ont än 3 av 10." },
+        { name: "Vila", duration: 45, desc: "Skaka loss benen. Snart små pogohopp, ta stöd mot väggen eller räcket." },
+        { name: "Pogohopp (Set 1 av 2) (Kroppsvikt)", duration: 15, desc: "10 små, lätta studsar på två ben med stöd. Knappt från golvet, mjuka knän. Hoppa över om knät är svullet eller gör mer ont än 3 av 10." },
+        { name: "Vila", duration: 30, desc: "Känn efter hur knät mår." },
+        { name: "Pogohopp (Set 2 av 2) (Kroppsvikt)", duration: 15, desc: "10 små, lätta studsar på två ben med stöd. Knappt från golvet, mjuka knän. Hoppa över om knät är svullet eller gör mer ont än 3 av 10." },
+        { name: "Vila", duration: 30, desc: "Gör dig redo för trippelextension, utan vikt." },
+        { name: "Trippelextension (Set 1 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
+        { name: "Vila", duration: 10, desc: "Kort andning, sedan igen." },
+        { name: "Trippelextension (Set 2 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
+        { name: "Vila", duration: 10, desc: "Kort andning, sedan igen." },
+        { name: "Trippelextension (Set 3 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
+        { name: "Vila", duration: 30, desc: "Uppvärmningen är klar!" },
+        { name: "Split squats på trappa (Varv 1 av 3) (2x3kg)", duration: 100, desc: "8 reps per ben med en 3 kg hantel i varje hand. Ta det lugnt, tiden räcker till båda benen." },
+        { name: "Byt till tåhävningar", duration: 10, desc: "Ställ dig vid ett stöd." },
+        { name: "Tåhävningar, 2 ben upp och 1 ben ner (Varv 1 av 3) (Kroppsvikt)", duration: 60, desc: "Långsamt ner på ett ben. Sikta på 10 reps per ben." },
+        { name: "Vila", duration: 45, desc: "Ett varv till." },
+        { name: "Split squats på trappa (Varv 2 av 3) (2x3kg)", duration: 100, desc: "8 reps per ben med en 3 kg hantel i varje hand. Ta det lugnt, tiden räcker till båda benen." },
+        { name: "Byt till tåhävningar", duration: 10, desc: "Ställ dig vid ett stöd." },
+        { name: "Tåhävningar, 2 ben upp och 1 ben ner (Varv 2 av 3) (Lätt vikt)", duration: 60, desc: "Långsamt ner på ett ben. Sikta på 10 reps per ben." },
+        { name: "Vila", duration: 45, desc: "Ett varv till." },
+        { name: "Split squats, ett trappsteg lägre (Varv 3 av 3) (Utan vikt)", duration: 100, desc: "8 reps per ben. Sätt främre foten ett trappsteg lägre för större rörlighet. Gå bara så djupt som känns bra." },
+        { name: "Byt till tåhävningar", duration: 10, desc: "Ställ dig vid ett stöd." },
+        { name: "Tåhävningar, 2 ben upp och 1 ben ner (Varv 3 av 3) (Lätt vikt)", duration: 60, desc: "Långsamt ner på ett ben. Sikta på 10 reps per ben." },
+        { name: "Vila", duration: 45, desc: "Dags för stepdowns. Ta en lätt vikt." },
+        { name: "Långsamma stepdowns (Set 1 av 3) (Lätt vikt)", duration: 90, desc: "8 reps per ben. Håll i dig med andra armen och sänk dig långsamt." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Långsamma stepdowns (Set 2 av 3) (Lätt vikt)", duration: 90, desc: "8 reps per ben. Håll i dig med andra armen och sänk dig långsamt." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Långsamma stepdowns (Set 3 av 3) (Lätt vikt)", duration: 90, desc: "8 reps per ben. Håll i dig med andra armen och sänk dig långsamt." },
+        { name: "Vila", duration: 45, desc: "Hämta hantlarna för raka marklyft." },
+        { name: "Raka marklyft, RDL (Set 1 av 3) (2x3kg)", duration: 50, desc: "10 reps. Mjuka knän och rak rygg. Skjut höften bakåt tills det stramar på baksidan, 3 sekunder ner. Känns det i ländryggen: gå inte lika djupt." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Raka marklyft, RDL (Set 2 av 3) (2x3kg)", duration: 50, desc: "10 reps. Mjuka knän och rak rygg. Skjut höften bakåt tills det stramar på baksidan, 3 sekunder ner. Känns det i ländryggen: gå inte lika djupt." },
+        { name: "Vila", duration: 45, desc: "Andas lugnt. Samma övning igen." },
+        { name: "Raka marklyft, RDL (Set 3 av 3) (2x3kg)", duration: 50, desc: "10 reps. Mjuka knän och rak rygg. Skjut höften bakåt tills det stramar på baksidan, 3 sekunder ner. Känns det i ländryggen: gå inte lika djupt." },
+        { name: "Vila", duration: 45, desc: "Lägg dig på golvet. Hämta boll och band." },
+        { name: "Glute bridge med boll (Varv 1 av 3) (Medicinboll)", duration: 30, desc: "10-15 reps. Kläm bollen mellan knäna." },
+        { name: "Byt till band", duration: 10, desc: "Gör dig redo för nästa övning." },
+        { name: "Glute bridge med band (Varv 1 av 3) (Gummiband)", duration: 30, desc: "10-15 reps. Pressa knäna isär." },
+        { name: "Vila", duration: 20, desc: "Ett varv till." },
+        { name: "Glute bridge med boll (Varv 2 av 3) (Medicinboll)", duration: 30, desc: "10-15 reps. Kläm bollen mellan knäna." },
+        { name: "Byt till band", duration: 10, desc: "Gör dig redo för nästa övning." },
+        { name: "Glute bridge med band (Varv 2 av 3) (Gummiband)", duration: 30, desc: "10-15 reps. Pressa knäna isär." },
+        { name: "Vila", duration: 20, desc: "Ett varv till." },
+        { name: "Glute bridge med boll (Varv 3 av 3) (Medicinboll)", duration: 30, desc: "10-15 reps. Kläm bollen mellan knäna." },
+        { name: "Byt till band", duration: 10, desc: "Gör dig redo för nästa övning." },
+        { name: "Glute bridge med band (Varv 3 av 3) (Gummiband)", duration: 30, desc: "10-15 reps. Pressa knäna isär." },
+        { name: "Vila", duration: 30, desc: "Hämta 3 kg hantlar." },
+        { name: "Y-raises (Varv 1 av 2) (Utan vikt)", duration: 30, desc: "10 reps. Raka armar i ett Y." },
+        { name: "Byt till axlar och armar", duration: 15, desc: "Gör dig redo för nästa övning." },
+        { name: "Axlar och armar (Varv 1 av 2) (2x3kg)", duration: 90, desc: "10 axelpress, 10 lateral raises, 10 bicepscurls. Curls med ryggen mot väggen." },
+        { name: "Vila", duration: 45, desc: "Ett varv till." },
+        { name: "Y-raises (Varv 2 av 2) (Utan vikt)", duration: 30, desc: "10 reps. Raka armar i ett Y." },
+        { name: "Byt till axlar och armar", duration: 15, desc: "Gör dig redo för nästa övning." },
+        { name: "Axlar och armar (Varv 2 av 2) (2x3kg)", duration: 90, desc: "10 axelpress, 10 lateral raises, 10 bicepscurls. Curls med ryggen mot väggen." },
+        { name: "Vila", duration: 30, desc: "Dags att stretcha." },
+        { name: "Stretch Vad (Höger ben)", duration: 30, desc: "Stretcha höger vad lugnt." },
+        { name: "Stretch Vad (Vänster ben)", duration: 30, desc: "Stretcha vänster vad lugnt." },
+        { name: "Stretch Framsida Lår (Höger ben)", duration: 30, desc: "Stretcha höger framsida lår lugnt." },
+        { name: "Stretch Framsida Lår (Vänster ben)", duration: 30, desc: "Stretcha vänster framsida lår lugnt." },
+        { name: "Stretch Höftböjare (Höger ben)", duration: 30, desc: "Stretcha höger höftböjare lugnt." },
+        { name: "Stretch Höftböjare (Vänster ben)", duration: 30, desc: "Stretcha vänster höftböjare lugnt." },
         { name: "Passet är klart!", duration: 1, desc: "Otroligt bra jobbat!" }
     ];
 
@@ -334,8 +395,8 @@
         { name: "Vila", duration: 15, desc: "Andas lugnt." },
         { name: "Kortfot / Fotvalvsaktivering (Båda fötter - Set 2)", duration: 45, desc: "Repetera fotvalvsaktiveringen på båda fötterna samtidigt med stark kontakt under stortårnas bas." },
         { name: "Vila", duration: 15, desc: "Gör dig redo för balans." },
-        { name: "Enbensbalans med fotfokus (Höger ben)", duration: 45, desc: "Stå barfota på höger ben. Håll ett mjukt och stabilt knä. Håll balansen lugnt." },
-        { name: "Enbensbalans med fotfokus (Vänster ben)", duration: 45, desc: "Stå barfota på vänster ben. Känn hur fotleden och fotvalvet arbetar för att hålla balansen." },
+        { name: "Stå på ett ben, så länge du kan (Höger ben)", duration: 45, stopwatch: "balanceright", desc: "Stå nära en vägg. Stoppa när du sätter ner foten eller tar stöd. Stå barfota på höger ben. Håll ett mjukt och stabilt knä. Håll balansen lugnt." },
+        { name: "Stå på ett ben, så länge du kan (Vänster ben)", duration: 45, stopwatch: "balanceleft", desc: "Stå nära en vägg. Stoppa när du sätter ner foten eller tar stöd. Stå barfota på vänster ben. Känn hur fotleden och fotvalvet arbetar för att hålla balansen." },
         { name: "Vila", duration: 15, desc: "Gå intill en vägg för superset." },
         { name: "Isometrisk Jägarvila (Patellasena - Set 1)", duration: 45, desc: "Stanna i cirka 60-70 graders knävinkel mot väggen. Håll helt stilla för att stärka senan." },
         { name: "Stående Djup Vadstretch / Soleus (Höger ben)", duration: 30, desc: "Böj på bakre knät med hälen kvar i golvet så att sträcket känns längre ner mot akillessenen." },
@@ -351,8 +412,8 @@
     ];
 
     // Globala variabler
-    let activeWorkout = mainWorkoutProgram;
-    let activeWorkoutTitle = "Huvudpass (Rehab Fas 2)";
+    let activeWorkout = passAProgram;
+    let activeWorkoutTitle = "Pass A";
     let currentStep = 0;
     let timeLeft = 0;
     let timerInterval = null;
@@ -468,9 +529,12 @@
         if (type === 'short') {
             activeWorkout = shortWorkoutProgram;
             activeWorkoutTitle = "Kort Återhämtningspass";
+        } else if (type === 'b') {
+            activeWorkout = passBProgram;
+            activeWorkoutTitle = "Pass B";
         } else {
-            activeWorkout = mainWorkoutProgram;
-            activeWorkoutTitle = "Huvudpass (Rehab Fas 2)";
+            activeWorkout = passAProgram;
+            activeWorkoutTitle = "Pass A";
         }
         currentStep = 0;
         isRunning = false;
@@ -484,12 +548,14 @@
         historyScreen.style.display = "none";
         workoutScreen.style.display = "block";
         
+        keepAwake(true);
         updateUI(true); // Läs upp första övningen
     }
 
     function showMenu() {
         if (timerInterval) clearInterval(timerInterval);
         isRunning = false;
+        keepAwake(false);
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         
         startBtn.textContent = "Start";
@@ -570,6 +636,8 @@
             nameEl.textContent = "Passet är klart! 🎉";
             descEl.textContent = "Otroligt bra jobbat! Nu kan du spara passet.";
             timerEl.style.display = "none";
+            repsBox.style.display = "none";
+            benchmarkInfo.textContent = "";
             nextEl.textContent = "";
             
             if (shouldSpeak) speakExercise("Passet är klart, otroligt bra jobbat!");
@@ -594,10 +662,148 @@
         }
         formatTime(timeLeft);
 
+        showBenchmarkStep(step);
+
         if (shouldSpeak) {
             speakExercise(step.name);
         }
     }
+
+    // =========================================================
+    // BENCHMARKS: stoppur ("så länge du kan") och max antal reps
+    // Ett steg med stopwatch: "id" eller reps: "id" väntar på knappen.
+    // =========================================================
+    const BENCHMARKS = {
+        plank: "Planka", wallsit: "Jägarvila", chairsquat: "Knäböj till stol, 10 kg",
+        sideright: "Sidoplanka höger", sideleft: "Sidoplanka vänster",
+        balanceright: "Stå på höger ben", balanceleft: "Stå på vänster ben"
+    };
+    const repsBox = document.getElementById("reps-box");
+    const repsInput = document.getElementById("reps-input");
+    const benchmarkInfo = document.getElementById("benchmark-info");
+    let stopwatchStart = 0; // 0 = inte startat
+
+    function isSelfPaced(step) { return Boolean(step.stopwatch || step.reps); }
+
+    function loadBenchmarks(id) {
+        let all = [];
+        try { all = JSON.parse(localStorage.getItem("workout_benchmarks")) || []; } catch (e) {}
+        return id ? all.filter(b => b.id === id) : all;
+    }
+
+    function saveBenchmark(id, value, unit) {
+        const all = loadBenchmarks();
+        all.push({ id, value, unit, timestamp: Date.now() });
+        try { localStorage.setItem("workout_benchmarks", JSON.stringify(all)); } catch (e) {}
+    }
+
+    function benchmarkText(b) {
+        if (b.unit === "reps") return b.value + " reps";
+        return b.value < 60 ? b.value + " s" : Math.floor(b.value / 60) + " min " + (b.value % 60) + " s";
+    }
+
+    function bestBenchmark(list) { return list.reduce((best, b) => b.value > best.value ? b : best); }
+
+    function showBenchmarkStep(step) {
+        stopwatchStart = 0;
+        repsBox.style.display = step.reps ? "flex" : "none";
+        timerEl.style.display = step.reps ? "none" : "block";
+        benchmarkInfo.textContent = "";
+        if (!isSelfPaced(step)) return;
+        repsInput.value = "";
+        formatTime(0);
+        startBtn.textContent = step.reps ? "Spara antal" : "Starta";
+        startBtn.style.backgroundColor = "#4caf50";
+        const earlier = loadBenchmarks(step.stopwatch || step.reps);
+        benchmarkInfo.textContent = earlier.length
+            ? "Förra gången: " + benchmarkText(earlier[earlier.length - 1]) + " · Bäst: " + benchmarkText(bestBenchmark(earlier))
+            : "Första gången! Det här blir ditt startvärde.";
+    }
+
+    function changeReps(change) {
+        const earlier = loadBenchmarks(activeWorkout[currentStep].reps);
+        const from = repsInput.value === "" ? (earlier.length ? earlier[earlier.length - 1].value - change : 0) : Number(repsInput.value);
+        repsInput.value = Math.min(200, Math.max(1, from + change));
+    }
+
+    function handleSelfPaced(step) {
+        if (step.reps) {
+            const reps = Math.round(Number(repsInput.value));
+            if (!(reps >= 1 && reps <= 200)) {
+                benchmarkInfo.textContent = "Skriv hur många reps du gjorde, eller tryck på Nästa för att hoppa över.";
+                return;
+            }
+            return finishBenchmark(step.reps, reps, "reps");
+        }
+        if (!stopwatchStart) {
+            // 5 sekunder för att hinna i position, sedan räknar stoppuret uppåt
+            stopwatchStart = Date.now() + 5000;
+            startBtn.textContent = "Stopp";
+            startBtn.style.backgroundColor = "#f44336";
+            let started = false;
+            const tick = () => {
+                const ms = Date.now() - stopwatchStart;
+                if (ms < 0) { timerEl.textContent = "Redo " + Math.ceil(-ms / 1000); return; }
+                if (!started) { started = true; playWarningPling(); }
+                formatTime(Math.floor(ms / 1000));
+            };
+            clearInterval(timerInterval);
+            timerInterval = setInterval(tick, 200);
+            tick();
+            return;
+        }
+        const seconds = Math.floor((Date.now() - stopwatchStart) / 1000);
+        clearInterval(timerInterval);
+        // Stopp under nedräkningen eller direkt efter räknas som feltryck
+        if (seconds < 3) return showBenchmarkStep(step);
+        finishBenchmark(step.stopwatch, seconds, "s");
+    }
+
+    function finishBenchmark(id, value, unit) {
+        const earlier = loadBenchmarks(id);
+        const record = earlier.length > 0 && value > bestBenchmark(earlier).value;
+        saveBenchmark(id, value, unit);
+        currentStep++;
+        playSuccessSound();
+        if (record) fireConfetti(false);
+        updateUI(true);
+        const next = activeWorkout[currentStep];
+        if (currentStep < activeWorkout.length - 1 && !isSelfPaced(next)) {
+            toggleTimer(); // vilan startar av sig själv
+            benchmarkInfo.textContent = (record ? "Nytt rekord! 🎉 " : "Sparat: ") + benchmarkText({ value, unit });
+        }
+    }
+
+    function renderBenchmarks() {
+        const box = document.getElementById("benchmark-list");
+        box.innerHTML = "";
+        Object.keys(BENCHMARKS).forEach(id => {
+            const list = loadBenchmarks(id);
+            if (!list.length) return;
+            const item = document.createElement("div");
+            item.className = "history-item";
+            const title = document.createElement("div");
+            title.className = "history-title";
+            title.textContent = "📈 " + BENCHMARKS[id] + ": bäst " + benchmarkText(bestBenchmark(list));
+            const values = document.createElement("div");
+            values.className = "history-comment";
+            values.textContent = list.slice(-6).map(b => new Date(b.timestamp).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }) + ": " + benchmarkText(b)).join("\n");
+            item.append(title, values);
+            box.appendChild(item);
+        });
+    }
+
+    // Håller skärmen tänd under passet, så att det går att stoppa stoppuret
+    let wakeLock = null;
+    async function keepAwake(on) {
+        try {
+            if (on && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen");
+            else if (!on && wakeLock) { const lock = wakeLock; wakeLock = null; await lock.release(); }
+        } catch (e) { wakeLock = null; }
+    }
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && workoutScreen.style.display === "block") { wakeLock = null; keepAwake(true); }
+    });
 
     function formatTime(seconds) {
         const m = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -608,6 +814,7 @@
     function toggleTimer() {
         if (currentStep >= activeWorkout.length - 1) return;
         initAudio();
+        if (isSelfPaced(activeWorkout[currentStep])) return handleSelfPaced(activeWorkout[currentStep]);
 
         if (isRunning) {
             clearInterval(timerInterval);
@@ -634,6 +841,10 @@
                         updateUI(true);
                     } else {
                         timeLeft = activeWorkout[currentStep].duration;
+                        if (isSelfPaced(activeWorkout[currentStep])) {
+                            clearInterval(timerInterval);
+                            isRunning = false;
+                        }
                         updateUI(true);
                         fireConfetti(false);
                     }
@@ -700,6 +911,7 @@
         menuScreen.style.display = "none";
         workoutScreen.style.display = "none";
         historyScreen.style.display = "block";
+        renderBenchmarks();
 
         let logs = JSON.parse(localStorage.getItem("workout_logs") || "[]");
         logs.sort((a, b) => b.timestamp - a.timestamp);
