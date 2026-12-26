@@ -26,6 +26,7 @@
             max-width: 600px; 
             width: 90%;
             padding: 25px; 
+            box-sizing: border-box;
             background: rgba(30, 30, 30, 0.95); 
             border-radius: 16px; 
             box-shadow: 0 4px 20px rgba(0,0,0,0.6); 
@@ -53,7 +54,7 @@
         }
 
         /* Huvudvy för träning */
-        #workout-screen, #history-screen {
+        #workout-screen, #history-screen, #wish-screen, #survey-screen, #result-screen {
             display: none;
         }
 
@@ -139,6 +140,24 @@
         .history-date { font-size: 0.85rem; color: #aaa; margin-bottom: 4px; }
         .history-title { font-size: 1.1rem; font-weight: bold; color: #4caf50; margin-bottom: 6px; }
         .history-comment { font-size: 0.95rem; color: #ddd; white-space: pre-wrap; }
+
+        /* Frågeformulär */
+        #survey-count, #survey-help { color: #bbb; margin: 0 0 12px; }
+        #survey-question { font-size: 1.5rem; margin: 0 0 10px; }
+        .survey-track { height: 8px; background: #333; border-radius: 4px; margin-bottom: 16px; overflow: hidden; }
+        #survey-bar { height: 100%; width: 0; background: #4caf50; }
+        #survey-options { display: grid; gap: 8px; margin-bottom: 18px; }
+        #survey-options.pain { grid-template-columns: repeat(4, 1fr); }
+        .survey-option { background-color: #2c3e50; color: white; border: 2px solid transparent; min-height: 52px; padding: 10px; }
+        .survey-option[aria-pressed="true"] { background-color: #1f5f2a; border-color: #4caf50; }
+        #survey-next:disabled { opacity: 0.4; }
+        #result-notes { text-align: left; line-height: 1.45; color: #ddd; padding-left: 20px; }
+        #result-notes li { margin-bottom: 8px; }
+
+        /* Önska en ändring */
+        #wish-btn, #survey-btn { background-color: #555; color: white; font-size: 0.95rem; padding: 12px 18px; }
+        #wish-screen label, #wish-screen p { display: block; color: #ddd; line-height: 1.4; margin: 0 0 12px; }
+        .wish-example { display: block; width: 100%; background-color: #2c3e50; color: white; font-size: 1rem; font-weight: normal; text-align: left; padding: 12px; margin-bottom: 8px; }
     </style>
 </head>
 <body>
@@ -148,6 +167,10 @@
     <div id="menu-screen">
         <h1>Välj dagens pass 💪</h1>
         <p style="color: #bbb; margin-bottom: 20px;">Välj vilket träningspass du vill köra idag:</p>
+        <button class="workout-option-btn" id="own-btn" onclick="showResult()" style="border-color: #2196f3;">
+            ⭐ Ditt eget pass
+            <div id="own-info" style="font-size: 0.9rem; color: #aaa; margin-top: 5px;"></div>
+        </button>
         <button class="workout-option-btn" onclick="selectWorkout('main')">
             🏋️‍♀️ Huvudpass (Rehab & Styrka Fas 2)
             <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Ca 47 minuter</div>
@@ -159,6 +182,12 @@
         
         <div>
             <button id="history-btn" onclick="showHistory()">📜 Se träningsdagbok / historik</button>
+        </div>
+        <div>
+            <button id="survey-btn" onclick="startSurvey()"></button>
+        </div>
+        <div>
+            <button id="wish-btn" onclick="showWish()">✏️ Önska en ändring</button>
         </div>
     </div>
 
@@ -197,6 +226,51 @@
             <!-- Här hamnar sparade pass -->
         </div>
         <button onclick="showMenu()" style="background-color: #2196f3; color: white;">↩ Tillbaka till menyn</button>
+    </div>
+
+    <!-- SKÄRM 5: FRÅGEFORMULÄR -->
+    <div id="survey-screen">
+        <p id="survey-count"></p>
+        <div class="survey-track"><div id="survey-bar"></div></div>
+        <h1 id="survey-question"></h1>
+        <p id="survey-help"></p>
+        <div id="survey-options"></div>
+        <div class="btn-group">
+            <button id="survey-back" onclick="surveyStep(-1)" style="background-color: #555; color: white;">↩ Bakåt</button>
+            <button id="survey-next" onclick="surveyStep(1)" style="background-color: #4caf50; color: white;">Nästa ➔</button>
+        </div>
+        <p style="color: #aaa; font-size: 0.9rem;">Svaren sparas bara i den här mobilen.</p>
+        <button onclick="showMenu()" style="background: none; color: #bbb; text-decoration: underline; font-weight: normal;">Svara senare</button>
+    </div>
+
+    <!-- SKÄRM 6: DITT EGET PASS -->
+    <div id="result-screen">
+        <h1 id="result-title"></h1>
+        <ul id="result-notes"></ul>
+        <div id="result-list" style="text-align: left;"></div>
+        <div class="btn-group">
+            <button id="result-start" onclick="selectWorkout('own')" style="background-color: #4caf50; color: white;">Kör passet</button>
+            <button onclick="shareResult()" style="background-color: #9c27b0; color: white;">Dela svar och pass</button>
+            <button onclick="showMenu()" style="background-color: #2196f3; color: white;">↩ Till menyn</button>
+        </div>
+        <p style="color: #aaa; font-size: 0.9rem;">När du delar följer dina hälsosvar med. Dela bara med någon du litar på.</p>
+        <p id="result-status" role="status" style="color: #ff9800;"></p>
+    </div>
+
+    <!-- SKÄRM 4: ÖNSKA EN ÄNDRING -->
+    <div id="wish-screen">
+        <h1>Önska en ändring ✏️</h1>
+        <label for="wish-text">Vad vill du ändra? Skriv vilket pass, vilken övning och tid eller antal set.</label>
+        <textarea id="wish-text" maxlength="500" placeholder="Skriv här..."></textarea>
+        <p>Tryck på ett exempel om du vill utgå från det:</p>
+        <button class="wish-example" onclick="useWishExample(this)">Huvudpasset: öka plankan med 60 sekunder</button>
+        <button class="wish-example" onclick="useWishExample(this)">Huvudpasset: lägg till ett set Y-raises</button>
+        <button class="wish-example" onclick="useWishExample(this)">Korta passet: gör varje vila 10 sekunder längre</button>
+        <p id="wish-status" role="status" style="color: #ff9800; margin-top: 12px;"></p>
+        <div class="btn-group">
+            <button onclick="sendWish()" style="background-color: #4caf50; color: white;">Skicka</button>
+            <button onclick="showMenu()" style="background-color: #2196f3; color: white;">↩ Tillbaka till menyn</button>
+        </div>
     </div>
 </div>
 
@@ -324,6 +398,9 @@
     const menuScreen = document.getElementById("menu-screen");
     const workoutScreen = document.getElementById("workout-screen");
     const historyScreen = document.getElementById("history-screen");
+    const wishScreen = document.getElementById("wish-screen");
+    const wishTextEl = document.getElementById("wish-text");
+    const wishStatusEl = document.getElementById("wish-status");
     const nameEl = document.getElementById("exercise-name");
     const descEl = document.getElementById("description");
     const timerEl = document.getElementById("timer");
@@ -419,7 +496,10 @@
             window.speechSynthesis.speak(unlockUtterance);
         }
 
-        if (type === 'short') {
+        if (type === 'own') {
+            activeWorkout = createPlan(loadSurvey().answers).steps;
+            activeWorkoutTitle = "Ditt eget pass";
+        } else if (type === 'short') {
             activeWorkout = shortWorkoutProgram;
             activeWorkoutTitle = "Kort Återhämtningspass";
         } else {
@@ -435,6 +515,7 @@
         timerEl.style.display = "block";
         
         menuScreen.style.display = "none";
+        resultScreen.style.display = "none";
         historyScreen.style.display = "none";
         workoutScreen.style.display = "block";
         
@@ -454,6 +535,10 @@
         timerEl.style.display = "block";
         workoutScreen.style.display = "none";
         historyScreen.style.display = "none";
+        wishScreen.style.display = "none";
+        surveyScreen.style.display = "none";
+        resultScreen.style.display = "none";
+        updateOwnButton();
         menuScreen.style.display = "flex";
     }
 
@@ -676,6 +761,315 @@
         });
     }
 
+    // ÖNSKA EN ÄNDRING
+    function showWish() {
+        menuScreen.style.display = "none";
+        wishStatusEl.textContent = "";
+        wishScreen.style.display = "block";
+    }
+
+    function useWishExample(button) {
+        wishTextEl.value = button.textContent;
+        wishTextEl.focus();
+    }
+
+    async function sendWish() {
+        const wish = wishTextEl.value.trim();
+        if (!wish) {
+            wishStatusEl.textContent = "Skriv först vad du vill ändra.";
+            wishTextEl.focus();
+            return;
+        }
+        if (await shareText("Önskemål till träningsappen:\n" + wish, wishStatusEl)) wishTextEl.value = "";
+    }
+
+    // Delar text via mobilens delningsmeny. Saknas den kopieras texten.
+    async function shareText(text, statusEl) {
+        if (navigator.share) {
+            try {
+                await navigator.share({ text });
+                statusEl.textContent = "Tack! Texten är delad.";
+                return true;
+            } catch (e) {
+                if (e.name === "AbortError") {
+                    statusEl.textContent = "Inget skickades.";
+                    return false;
+                }
+            }
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            statusEl.textContent = "Texten är kopierad men inte skickad. Klistra in den i ett meddelande.";
+        } catch (e) {
+            statusEl.textContent = "Det gick inte att skicka eller kopiera.";
+        }
+        return false;
+    }
+
+    // =========================================================
+    // FRÅGEFORMULÄR + EGET PASS
+    // Svaren sparas bara i den här mobilen (localStorage).
+    // =========================================================
+    const PAIN = Array.from({ length: 11 }, (_, i) => [i, String(i)]);
+    const SURVEY = [
+        { id: "goal", q: "Vad är viktigast för dig?", o: [["pain", "Mindre ont i knät"], ["run", "Kunna springa och hoppa"], ["strong", "Bli starkare"], ["daily", "Orka mer i vardagen"]] },
+        { id: "jump", q: "Vill du själv kunna springa och hoppa?", o: [["yes", "Ja"], ["maybe", "Kanske längre fram"], ["no", "Nej"]] },
+        { id: "painStairs", q: "Hur ont gör knät när du går i trappor?", h: "0 = ingen smärta, 10 = värsta tänkbara", o: PAIN },
+        { id: "painTraining", q: "Hur ont gör knät som mest under träningspasset?", h: "0 = ingen smärta, 10 = värsta tänkbara", o: PAIN },
+        { id: "painAfter", q: "Hur ont gör knät dagen efter passet?", h: "0 = ingen smärta, 10 = värsta tänkbara", o: PAIN },
+        { id: "knee", q: "Vilket knä gäller det?", o: [["right", "Höger"], ["left", "Vänster"], ["both", "Båda"]] },
+        { id: "signs", q: "Har knät gjort något av detta den senaste månaden?", h: "Du kan välja flera.", multi: true, o: [["swollen", "Svullnat"], ["locks", "Låst sig"], ["gives", "Vikit sig"], ["none", "Inget av detta"]] },
+        { id: "health", q: "Stämmer något av detta på dig?", h: "Du kan välja flera.", multi: true, o: [["chest", "Bröstsmärta eller yrsel vid ansträngning"], ["heart", "Hjärtsjukdom"], ["bp", "Högt blodtryck"], ["bone", "Benskörhet"], ["none", "Inget av detta"]] },
+        { id: "physio", q: "Vad har läkare eller fysioterapeut sagt om din träning?", o: [["jump", "Styrketräning och hopp är okej"], ["strength", "Styrketräning är okej"], ["none", "Jag har inte frågat"]] },
+        { id: "chair", q: "Kan du resa dig från en stol 5 gånger utan att ta hjälp av händerna?", o: [["easy", "Ja, lätt"], ["hard", "Ja, men det är jobbigt"], ["no", "Nej"]] },
+        { id: "balance", q: "Hur länge kan du stå på ett ben?", h: "Stå nära en vägg om du provar.", o: [["low", "Under 10 sekunder"], ["mid", "10–30 sekunder"], ["high", "Mer än 30 sekunder"]] },
+        { id: "calf", q: "Hur många tåhävningar klarar du på ett ben?", h: "Ta stöd mot en vägg.", o: [["low", "0–5"], ["mid", "6–15"], ["high", "Fler än 15"]] },
+        { id: "load", q: "Vilken vikt använder du i knäböj nu?", o: [["none", "Ingen vikt"], ["light", "Lätt vikt"], ["medium", "Medelvikt eller tyngre"]] },
+        { id: "feel", q: "Hur känns huvudpasset du kör nu?", o: [["hard", "För tungt"], ["ok", "Lagom"], ["easy", "För lätt"]] },
+        { id: "time", q: "Hur långt får ett pass vara?", o: [[20, "Cirka 20 minuter"], [30, "Cirka 30 minuter"], [40, "Cirka 40 minuter"]] },
+        { id: "days", q: "Hur många dagar i veckan vill du köra passet?", o: [[1, "1 dag"], [2, "2 dagar"], [3, "3 dagar"]] },
+        { id: "gear", q: "Vad har du tillgång till?", h: "Du kan välja flera.", multi: true, o: [["stairs", "Trappa eller låg pall"], ["back", "Ryggextensionmaskin"], ["band", "Gummiband"], ["weights", "Hantlar"], ["none", "Inget av detta"]] },
+        { id: "note", q: "Är det något mer vi ska veta?", h: "Till exempel en övning du vill slippa. Du kan lämna det tomt.", text: true }
+    ];
+    const SURVEY_KEY = "training_survey";
+    const surveyScreen = document.getElementById("survey-screen");
+    const resultScreen = document.getElementById("result-screen");
+    let surveyIndex = 0;
+    let surveyAnswers = {};
+
+    function loadSurvey() {
+        try { return JSON.parse(localStorage.getItem(SURVEY_KEY)) || {}; } catch (e) { return {}; }
+    }
+    function storeSurvey(done) {
+        try { localStorage.setItem(SURVEY_KEY, JSON.stringify({ answers: surveyAnswers, done: done, date: Date.now() })); } catch (e) {}
+    }
+    function isAnswered(item) {
+        const v = surveyAnswers[item.id];
+        return item.text || (item.multi ? Array.isArray(v) && v.length > 0 : v !== undefined);
+    }
+
+    function startSurvey() {
+        const saved = loadSurvey();
+        surveyAnswers = saved.answers || {};
+        const firstOpen = SURVEY.findIndex(item => !isAnswered(item));
+        surveyIndex = saved.done || firstOpen < 0 ? 0 : firstOpen;
+        menuScreen.style.display = "none";
+        resultScreen.style.display = "none";
+        surveyScreen.style.display = "block";
+        renderSurvey();
+    }
+
+    function renderSurvey() {
+        const item = SURVEY[surveyIndex];
+        const value = surveyAnswers[item.id];
+        document.getElementById("survey-count").textContent = `Fråga ${surveyIndex + 1} av ${SURVEY.length}`;
+        document.getElementById("survey-bar").style.width = (surveyIndex / SURVEY.length * 100) + "%";
+        document.getElementById("survey-question").textContent = item.q;
+        document.getElementById("survey-help").textContent = item.h || "";
+        const box = document.getElementById("survey-options");
+        box.className = item.o === PAIN ? "pain" : "";
+        box.innerHTML = "";
+        if (item.text) {
+            const area = document.createElement("textarea");
+            area.maxLength = 500;
+            area.setAttribute("aria-label", item.q);
+            area.value = value || "";
+            area.oninput = () => { surveyAnswers[item.id] = area.value; storeSurvey(false); };
+            box.appendChild(area);
+        } else {
+            item.o.forEach(([id, label]) => {
+                const button = document.createElement("button");
+                const chosen = item.multi ? (value || []).includes(id) : value === id;
+                button.className = "survey-option";
+                button.textContent = label;
+                button.setAttribute("aria-pressed", chosen);
+                button.onclick = () => chooseAnswer(item, id);
+                box.appendChild(button);
+            });
+        }
+        document.getElementById("survey-back").style.visibility = surveyIndex ? "visible" : "hidden";
+        const next = document.getElementById("survey-next");
+        next.disabled = !isAnswered(item);
+        next.textContent = surveyIndex === SURVEY.length - 1 ? "Skapa mitt pass" : "Nästa ➔";
+    }
+
+    function chooseAnswer(item, id) {
+        if (item.multi) {
+            let list = surveyAnswers[item.id] || [];
+            if (list.includes(id)) list = list.filter(x => x !== id);
+            else list = id === "none" ? ["none"] : list.filter(x => x !== "none").concat(id);
+            surveyAnswers[item.id] = list;
+        } else {
+            surveyAnswers[item.id] = id;
+        }
+        storeSurvey(false);
+        renderSurvey();
+    }
+
+    function surveyStep(direction) {
+        if (direction > 0 && !isAnswered(SURVEY[surveyIndex])) return;
+        surveyIndex += direction;
+        if (surveyIndex < SURVEY.length) return renderSurvey();
+        surveyIndex = SURVEY.length - 1;
+        storeSurvey(true);
+        surveyScreen.style.display = "none";
+        showResult();
+    }
+
+    // Reglerna som gör svar till pass. Ändra här om passet ska bli annorlunda.
+    function createPlan(a) {
+        const has = (id, x) => (a[id] || []).includes(x);
+        const pain = Math.max(a.painStairs, a.painTraining, a.painAfter);
+        const kneeSigns = !has("signs", "none");
+        if (has("health", "chest")) {
+            return { stop: true, steps: [], notes: ["Du svarade att du får bröstsmärta eller yrsel vid ansträngning. Vänta med träningen och kontakta vården först. Ring 112 om du har bröstsmärta som inte går över."] };
+        }
+
+        let level = "normal";
+        if (pain >= 6 || a.painAfter >= 4 || kneeSigns || a.chair === "no" || a.feel === "hard") level = "easy";
+        else if (pain <= 2 && a.chair === "easy" && a.feel === "easy" && a.goal !== "pain") level = "strong";
+
+        const notes = [];
+        if (level === "easy") notes.push("Passet är lugnt eftersom knät eller kroppen behöver en mjukare start.");
+        if (level === "normal") notes.push("Passet ligger på mellannivå utifrån dina svar.");
+        if (level === "strong") notes.push("Passet är lite tuffare eftersom du har lite ont och klarar det nuvarande passet lätt.");
+        if (kneeSigns) notes.push("Knät har svullnat, låst sig eller vikit sig. Låt en fysioterapeut eller läkare titta på det.");
+        if (has("health", "heart") || has("health", "bp")) notes.push("Fråga vården om styrketräning passar dig. Andas hela tiden och håll inte andan när du tar i.");
+        if (has("health", "bone")) notes.push("Vid benskörhet: håll ryggen rak och undvik att böja den framåt med vikt.");
+
+        const jumpBlocked = [];
+        if (pain > 3) jumpBlocked.push("smärtan är högst 3 av 10");
+        if (kneeSigns) jumpBlocked.push("knät är undersökt");
+        if (a.chair !== "easy" || a.balance === "low" || a.calf === "low") jumpBlocked.push("benstyrkan och balansen är bättre");
+        if (has("health", "heart") || has("health", "bone") || a.physio !== "jump") jumpBlocked.push("vården har sagt att hopp är okej");
+        const bounce = a.jump !== "no" && jumpBlocked.length === 0;
+        if (a.jump !== "no") {
+            notes.push(bounce ? "Små studsar är med som första steg mot att springa och hoppa." : "Studs och hopp väntar tills " + jumpBlocked.join(", ") + ".");
+        }
+
+        const weight = a.load === "none" || level === "easy" || !has("gear", "weights") ? "Utan vikt." : (a.load === "light" ? "Lätt vikt." : "Samma vikt som du brukar.");
+        const reps = { easy: 8, normal: 10, strong: 12 }[level];
+        const steps = [];
+        const add = (name, duration, desc) => steps.push({ name, duration, desc });
+        const sets = (count, rest, make) => {
+            for (let i = 1; i <= count; i++) {
+                make(` (Set ${i} av ${count})`);
+                add("Vila", rest, "Andas lugnt.");
+            }
+        };
+        const bothSides = (name, seconds, desc) => tag => {
+            add(`${name} höger${tag}`, seconds, desc);
+            add("Byt sida", 10, "Gör dig redo för vänster.");
+            add(`${name} vänster${tag}`, seconds, desc);
+        };
+        const short = a.time === 20, long = a.time === 40;
+
+        add("Marsch på stället", 90, "Höga knän i lugn takt. Sving med armarna.");
+        add("Uppvärmning knäböj", 60, "Små, mjuka knäböj utan vikt.");
+        if (bounce) sets(2, 45, tag => add("Små studsar" + tag, 20, "10 små studsar på två ben. Håll i ett stöd och landa mjukt. Sluta om det gör ont."));
+
+        sets(short || level === "easy" ? 2 : 3, 75, tag => level === "easy"
+            ? add("Res dig från stol" + tag, 50, `${reps} reps. Res dig lugnt och sätt dig långsamt. Ta hjälp av händerna om det behövs.`)
+            : add("Knäböj" + tag, 60, `${reps} reps, 3 sekunder ner. ${weight} Gå bara så djupt som känns bra.`));
+        if (has("gear", "stairs")) {
+            sets(short ? 1 : 2, 60, bothSides("Långsamma stepdowns", 45, `${level === "easy" ? 6 : 8} reps. Lågt steg, håll i dig och sänk långsamt.`));
+        } else {
+            sets(short ? 1 : 2, 60, tag => add("Höftlyft" + tag, 50, `${reps} reps på rygg. Lyft höften och sänk långsamt.`));
+        }
+        if (has("gear", "back")) {
+            sets(short ? 1 : 2, 45, tag => add("Ryggresning" + tag, 60, `${reps} reps utan vikt. Sänk kontrollerat och res dig till rak linje.`));
+        } else {
+            sets(short ? 1 : 2, 45, tag => add("Höftfällning" + tag, 60, `${reps} reps. Rak rygg, skjut höften bakåt. ${weight}`));
+        }
+        if (level === "easy" || a.calf === "low") {
+            sets(2, 45, tag => add("Tåhävning på två ben" + tag, 50, "10 reps. Håll i ett stöd och sänk långsamt."));
+        } else {
+            sets(short ? 1 : 2, 45, bothSides("Tåhävning på ett ben,", 50, "10 reps. Håll i ett stöd och sänk långsamt."));
+        }
+        if (has("gear", "band") || has("gear", "weights")) {
+            const how = has("gear", "band") ? "gummiband" : "hantlar";
+            sets(short ? 1 : 2, 45, tag => add(`Rodd med ${how}${tag}`, 45, `${reps} reps. Rak rygg, dra armbågarna bakåt.`));
+        }
+        if (!short) {
+            const hold = { easy: 20, normal: 40, strong: 50 }[level];
+            sets(2, 45, bothSides("Sidoplanka", hold, "Håll höften uppe och andas. Sätt ner knät om det blir tungt."));
+        }
+        if (long || a.balance === "low" || a.goal === "daily") {
+            sets(long ? 2 : 1, 20, bothSides("Balans på ett ben,", 30, "Stå nära en vägg och håll blicken still."));
+        }
+        if (long) sets(2, 45, tag => add("Höftlyft med paus" + tag, 50, `${reps} reps på rygg. Håll 2 sekunder högst upp.`));
+
+        while (/^Vila/.test(steps[steps.length - 1].name)) steps.pop();
+        const minutes = Math.round(steps.reduce((sum, s) => sum + s.duration, 0) / 60);
+        steps.push({ name: "Passet är klart!", duration: 1, desc: "Otroligt bra jobbat!" });
+
+        notes.push(`Kör passet ${a.days === 1 ? "1 dag" : a.days + " dagar"} i veckan${a.days > 1 ? " med minst en vilodag emellan" : ""}. Fortsätt gärna med promenaderna.`);
+        notes.push("Sluta varje set när du har 2–3 reps kvar. Smärta upp till 3 av 10 är okej om knät känns som vanligt nästa dag. Annars gör du mindre nästa gång.");
+        notes.push("Svara på frågorna igen om 4 veckor, så anpassas passet.");
+        return { stop: false, level, minutes, steps, notes };
+    }
+
+    // Slår ihop set till rader, till exempel "3 × Knäböj"
+    function planLines(plan) {
+        const count = new Map();
+        plan.steps.slice(0, -1).forEach(s => {
+            if (/^(Vila|Byt)/.test(s.name)) return;
+            const key = s.name.replace(/ \(Set.*\)/, "").replace(/,? (höger|vänster)$/, " per sida");
+            const row = count.get(key) || { sets: 0, side: / per sida$/.test(key), desc: s.desc };
+            row.sets++;
+            count.set(key, row);
+        });
+        return [...count].map(([name, r]) => ({ name: `${r.side ? r.sets / 2 : r.sets} × ${name}`, desc: r.desc }));
+    }
+
+    function showResult() {
+        const plan = createPlan(loadSurvey().answers);
+        menuScreen.style.display = "none";
+        resultScreen.style.display = "block";
+        document.getElementById("result-title").textContent = plan.stop ? "Prata med vården först" : `Ditt pass: ${plan.minutes} minuter`;
+        const notes = document.getElementById("result-notes");
+        const list = document.getElementById("result-list");
+        notes.innerHTML = "";
+        list.innerHTML = "";
+        plan.notes.forEach(text => { const li = document.createElement("li"); li.textContent = text; notes.appendChild(li); });
+        if (!plan.stop) planLines(plan).forEach(row => {
+            const div = document.createElement("div");
+            div.className = "history-item";
+            const title = document.createElement("div");
+            title.className = "history-title";
+            title.textContent = row.name;
+            const desc = document.createElement("div");
+            desc.className = "history-comment";
+            desc.textContent = row.desc;
+            div.append(title, desc);
+            list.appendChild(div);
+        });
+        document.getElementById("result-start").style.display = plan.stop ? "none" : "";
+        document.getElementById("result-status").textContent = "";
+        window.scrollTo(0, 0);
+    }
+
+    function shareResult() {
+        const answers = loadSurvey().answers;
+        const plan = createPlan(answers);
+        const lines = SURVEY.map(item => {
+            const v = answers[item.id];
+            const label = x => (item.o.find(o => o[0] === x) || [])[1];
+            return `${item.q} ${item.text ? (v || "-") : item.multi ? v.map(label).join(", ") : label(v)}`;
+        });
+        const program = plan.stop ? "Inget pass: vården bör kontaktas först." : `${plan.minutes} minuter\n` + planLines(plan).map(r => r.name).join("\n");
+        shareText(`Svar från träningsappen\n${lines.join("\n")}\n\nPass:\n${program}`, document.getElementById("result-status"));
+    }
+
+    function updateOwnButton() {
+        const saved = loadSurvey();
+        const own = document.getElementById("own-btn");
+        const plan = saved.done ? createPlan(saved.answers) : null;
+        own.style.display = plan ? "" : "none";
+        if (plan) document.getElementById("own-info").textContent = plan.stop ? "Prata med vården först" : `Ca ${plan.minutes} minuter, efter dina svar`;
+        document.getElementById("survey-btn").textContent = saved.done ? "📝 Ändra mina svar" : "📝 Svara på frågor och få ett eget pass";
+    }
+
     function escapeHtml(text) {
         return text
             .replace(/&/g, "&amp;")
@@ -687,6 +1081,8 @@
 
     // Initiera appen korrekt vid laddning
     showMenu();
+    // Frågorna kommer först tills de är besvarade
+    if (!loadSurvey().done) startSurvey();
 </script>
 </body>
 </html>
