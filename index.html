@@ -54,7 +54,7 @@
         }
 
         /* Huvudvy för träning */
-        #workout-screen, #history-screen, #wish-screen, #survey-screen, #result-screen {
+        #workout-screen, #history-screen, #wish-screen {
             display: none;
         }
 
@@ -141,21 +141,8 @@
         .history-title { font-size: 1.1rem; font-weight: bold; color: #4caf50; margin-bottom: 6px; }
         .history-comment { font-size: 0.95rem; color: #ddd; white-space: pre-wrap; }
 
-        /* Frågeformulär */
-        #survey-count, #survey-help { color: #bbb; margin: 0 0 12px; }
-        #survey-question { font-size: 1.5rem; margin: 0 0 10px; }
-        .survey-track { height: 8px; background: #333; border-radius: 4px; margin-bottom: 16px; overflow: hidden; }
-        #survey-bar { height: 100%; width: 0; background: #4caf50; }
-        #survey-options { display: grid; gap: 8px; margin-bottom: 18px; }
-        #survey-options.pain { grid-template-columns: repeat(4, 1fr); }
-        .survey-option { background-color: #2c3e50; color: white; border: 2px solid transparent; min-height: 52px; padding: 10px; }
-        .survey-option[aria-pressed="true"] { background-color: #1f5f2a; border-color: #4caf50; }
-        #survey-next:disabled { opacity: 0.4; }
-        #result-notes { text-align: left; line-height: 1.45; color: #ddd; padding-left: 20px; }
-        #result-notes li { margin-bottom: 8px; }
-
         /* Önska en ändring */
-        #wish-btn, #survey-btn { background-color: #555; color: white; font-size: 0.95rem; padding: 12px 18px; }
+        #wish-btn { background-color: #555; color: white; font-size: 0.95rem; padding: 12px 18px; }
         #wish-screen label, #wish-screen p { display: block; color: #ddd; line-height: 1.4; margin: 0 0 12px; }
         .wish-example { display: block; width: 100%; background-color: #2c3e50; color: white; font-size: 1rem; font-weight: normal; text-align: left; padding: 12px; margin-bottom: 8px; }
     </style>
@@ -167,13 +154,9 @@
     <div id="menu-screen">
         <h1>Välj dagens pass 💪</h1>
         <p style="color: #bbb; margin-bottom: 20px;">Välj vilket träningspass du vill köra idag:</p>
-        <button class="workout-option-btn" id="own-btn" onclick="showResult()" style="border-color: #2196f3;">
-            ⭐ Ditt eget pass
-            <div id="own-info" style="font-size: 0.9rem; color: #aaa; margin-top: 5px;"></div>
-        </button>
         <button class="workout-option-btn" onclick="selectWorkout('main')">
             🏋️‍♀️ Huvudpass (Rehab & Styrka Fas 2)
-            <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Ca 47 minuter</div>
+            <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Ca 57 minuter</div>
         </button>
         <button class="workout-option-btn" onclick="selectWorkout('short')" style="border-color: #ff9800;">
             ⚡ Kort Återhämtningspass
@@ -182,9 +165,6 @@
         
         <div>
             <button id="history-btn" onclick="showHistory()">📜 Se träningsdagbok / historik</button>
-        </div>
-        <div>
-            <button id="survey-btn" onclick="startSurvey()"></button>
         </div>
         <div>
             <button id="wish-btn" onclick="showWish()">✏️ Önska en ändring</button>
@@ -228,35 +208,6 @@
         <button onclick="showMenu()" style="background-color: #2196f3; color: white;">↩ Tillbaka till menyn</button>
     </div>
 
-    <!-- SKÄRM 5: FRÅGEFORMULÄR -->
-    <div id="survey-screen">
-        <p id="survey-count"></p>
-        <div class="survey-track"><div id="survey-bar"></div></div>
-        <h1 id="survey-question"></h1>
-        <p id="survey-help"></p>
-        <div id="survey-options"></div>
-        <div class="btn-group">
-            <button id="survey-back" onclick="surveyStep(-1)" style="background-color: #555; color: white;">↩ Bakåt</button>
-            <button id="survey-next" onclick="surveyStep(1)" style="background-color: #4caf50; color: white;">Nästa ➔</button>
-        </div>
-        <p style="color: #aaa; font-size: 0.9rem;">Svaren sparas bara i den här mobilen.</p>
-        <button onclick="showMenu()" style="background: none; color: #bbb; text-decoration: underline; font-weight: normal;">Svara senare</button>
-    </div>
-
-    <!-- SKÄRM 6: DITT EGET PASS -->
-    <div id="result-screen">
-        <h1 id="result-title"></h1>
-        <ul id="result-notes"></ul>
-        <div id="result-list" style="text-align: left;"></div>
-        <div class="btn-group">
-            <button id="result-start" onclick="selectWorkout('own')" style="background-color: #4caf50; color: white;">Kör passet</button>
-            <button onclick="shareResult()" style="background-color: #9c27b0; color: white;">Dela svar och pass</button>
-            <button onclick="showMenu()" style="background-color: #2196f3; color: white;">↩ Till menyn</button>
-        </div>
-        <p style="color: #aaa; font-size: 0.9rem;">När du delar följer dina hälsosvar med. Dela bara med någon du litar på.</p>
-        <p id="result-status" role="status" style="color: #ff9800;"></p>
-    </div>
-
     <!-- SKÄRM 4: ÖNSKA EN ÄNDRING -->
     <div id="wish-screen">
         <h1>Önska en ändring ✏️</h1>
@@ -278,27 +229,47 @@
     // 1. HUVUDTRÄNINGSPASSET
     const mainWorkoutProgram = [
         { name: "Den utrustning du behöver", duration: 15, desc: "Du behöver en ryggextensionmaskin, en trappa, en vägg, hantlar, gummiband och medicinboll" },
-        { name: "Jägarvila (Kroppsvikt) (Set 1)", duration: 60, desc: "Glid ner mot väggen, ca 90 grader i knäna." },
-        { name: "Vila (Mellan övningar)", duration: 10, desc: "Kort vila innan planka." },
-        { name: "Planka (Lätt vikt på ryggen)", duration: 60, desc: "Ligg på underarmar och tår med lätt vikt på ryggen. Håll kroppen rak och spänn magen!" },
-        { name: "Vila (Mellan övningar)", duration: 10, desc: "Kort vila innan trappgång." },
-        { name: "Trappgång (Excentrisk) (2x3kg)", duration: 120, desc: "Gå upp (skippa ett steg). Gå ner extremt långsamt. Håll 2 st 3 kg hantlar i varje hand." },
-        { name: "Vila (Mellan set)", duration: 15, desc: "Andas djupt." },
-        { name: "Tåhävningar (Kroppsvikt)", duration: 45, desc: "Stå på trappkanten, gå på tå så högt du kan sedan ner så djupt du kan, men långsamt och kontrollerat." },
-        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gör dig redo för knäböj (uppvärmning)." },
-        { name: "Knäböj Uppvärmning (Set 1 - Kroppsvikt)", duration: 60, desc: "15 reps med kroppsvikt. Gå ner långsamt och excentriskt (3-4 sekunder)." },
+        { name: "Jägarvila med vikt (Set 1 av 3)", duration: 60, desc: "Glid ner mot väggen, ca 90 grader i knäna eller lite högre om knät säger ifrån. Håll en lätt vikt mot bröstet." },
+        { name: "Byt till planka", duration: 15, desc: "Lägg ner vikten och ställ dig på underarmarna." },
+        { name: "Planka (Set 1 av 3) (Lätt vikt på ryggen)", duration: 60, desc: "Underarmar och tår, rak kropp och spänd mage. Ta bort vikten om ländryggen börjar svanka." },
+        { name: "Vila (Mellan varven)", duration: 30, desc: "Andas. Snart jägarvila igen." },
+        { name: "Jägarvila med vikt (Set 2 av 3)", duration: 60, desc: "Glid ner mot väggen, ca 90 grader i knäna eller lite högre om knät säger ifrån. Håll en lätt vikt mot bröstet." },
+        { name: "Byt till planka", duration: 15, desc: "Lägg ner vikten och ställ dig på underarmarna." },
+        { name: "Planka (Set 2 av 3) (Lätt vikt på ryggen)", duration: 60, desc: "Underarmar och tår, rak kropp och spänd mage. Ta bort vikten om ländryggen börjar svanka." },
+        { name: "Vila (Mellan varven)", duration: 30, desc: "Andas. Snart jägarvila igen." },
+        { name: "Jägarvila med vikt (Set 3 av 3)", duration: 60, desc: "Glid ner mot väggen, ca 90 grader i knäna eller lite högre om knät säger ifrån. Håll en lätt vikt mot bröstet." },
+        { name: "Byt till planka", duration: 15, desc: "Lägg ner vikten och ställ dig på underarmarna." },
+        { name: "Planka (Set 3 av 3) (Lätt vikt på ryggen)", duration: 60, desc: "Underarmar och tår, rak kropp och spänd mage. Ta bort vikten om ländryggen börjar svanka." },
+        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gå till trappan och hämta hantlarna." },
+        { name: "Trappgång (Excentrisk) (2x3kg)", duration: 120, desc: "Gå upp (skippa ett steg). Gå ner extremt långsamt. Håll en 3 kg hantel i varje hand." },
+        { name: "Vila (Mellan övningar)", duration: 30, desc: "Lägg ner hantlarna. Snart små pogohopp, ta stöd mot väggen eller räcket." },
+        { name: "Pogohopp (Set 1 av 2) (Kroppsvikt)", duration: 15, desc: "10 små, lätta studsar på två ben med stöd. Knappt från golvet, mjuka knän. Hoppa över om knät är svullet eller gör mer ont än 3 av 10." },
+        { name: "Vila (Mellan set)", duration: 30, desc: "Känn efter hur knät mår." },
+        { name: "Pogohopp (Set 2 av 2) (Kroppsvikt)", duration: 15, desc: "10 små, lätta studsar på två ben med stöd. Knappt från golvet, mjuka knän. Hoppa över om knät är svullet eller gör mer ont än 3 av 10." },
+        { name: "Vila (Mellan övningar)", duration: 30, desc: "Gör dig redo för trippelextension, utan vikt." },
+        { name: "Trippelextension (Set 1 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
+        { name: "Vila (Mellan set)", duration: 10, desc: "Kort andning, sedan igen." },
+        { name: "Trippelextension (Set 2 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
+        { name: "Vila (Mellan set)", duration: 10, desc: "Kort andning, sedan igen." },
+        { name: "Trippelextension (Set 3 av 3) (Utan vikt)", duration: 30, desc: "5-6 reps. Fäll höften och böj knäna lite, gunga sedan upp och sträck höft, knän och fotleder samtidigt tills du står på tå. Mjukt och utan att hoppa." },
+        { name: "Vila (Mellan övningar)", duration: 30, desc: "Ta en lätt vikt för knäböj." },
+        { name: "Långsam knäböj (Set 1 av 2) (Lätt vikt)", duration: 60, desc: "8 reps. Håll vikten framför kroppen. 3-4 sekunder ner, lugnt upp. Fokus på teknik och kontroll." },
+        { name: "Vila (Mellan set)", duration: 45, desc: "Samma lätta vikt i nästa set." },
+        { name: "Långsam knäböj (Set 2 av 2) (Lätt vikt)", duration: 60, desc: "8 reps. 3-4 sekunder ner. Lika fin teknik i sista repen som i den första." },
+        { name: "Vila (Mellan övningar)", duration: 45, desc: "Hämta en 3 kg hantel till varje hand för raka marklyft." },
+        { name: "Raka marklyft, RDL (Set 1 av 2) (2x3kg)", duration: 50, desc: "10 reps. Mjuka knän och rak rygg. Skjut höften bakåt och för vikterna längs låren tills det stramar på baksidan, 3 sekunder ner. Res dig genom att trycka fram höften." },
+        { name: "Vila (Mellan set)", duration: 45, desc: "Andas lugnt." },
+        { name: "Raka marklyft, RDL (Set 2 av 2) (2x3kg)", duration: 50, desc: "10 reps. Samma lugna tempo. Känns det i ländryggen: gå inte lika djupt." },
+        { name: "Vila (Mellan övningar)", duration: 45, desc: "Ta din lätta vikt och gå till trappan för split squats." },
         { name: "Tåhävningar (2 ben upp / 1 ben ner) (Kroppsvikt)", duration: 60, desc: "10 reps per ben. Håll dig i något med andra handen, 3-4 sekunder excentriskt på väg ner." },
-        { name: "Vila (Mellan set)", duration: 30, desc: "Gör dig redo för squats med lätt vikt framför kroppen." },
-        { name: "Knäböj (Set 2 - Lätt vikt)", duration: 60, desc: "Sikta på 10 reps med lätt vikt placerad framför kroppen." },
-        { name: "Tåhävningar med lätt vikt (2 ben upp / 1 ben ner) (Lätt vikt)", duration: 60, desc: "Håll samma lätta vikt och kör 2 ben upp, 1 ben ner." },
-        { name: "Vila (Mellan set)", duration: 45, desc: "Höj vikten till medelvikt." },
-        { name: "Knäböj (Set 3 - Medelvikt)", duration: 60, desc: "Gör så många reps du orkar (till failure) med medelvikt och 3-4 sekunders excentrisk fas på väg ner." },
-        { name: "Vila (Mellan set)", duration: 45, desc: "Ta din lätta vikt och gå till trappan för split squats." },
-        { name: "Split Squats på trappa (Set 1) (Lätt vikt)", duration: 60, desc: "8 reps per ben med lätt vikt. Knä över tår för balans och kontroll." },
-        { name: "Vila (Mellan set)", duration: 10, desc: "Kort vila." },
-        { name: "Tåhävningar (Set 3 - Lätt vikt)", duration: 60, desc: "Ta den lätta vikten. 2 ben upp, 1 ben ner, långsamt excentriskt. Sikta på 10 reps per ben." },
-        { name: "Vila (Mellan set)", duration: 10, desc: "Kort vila innan sista split squats." },
-        { name: "Split Squats på trappa (Set 2) (Lätt vikt)", duration: 60, desc: "8 reps per ben med lätt vikt. Knä över tår." },
+        { name: "Byt till split squats", duration: 10, desc: "Ta en 3 kg hantel i varje hand." },
+        { name: "Superset 1: Split Squats på trappa (2x3kg)", duration: 100, desc: "8 reps per ben med en 3 kg hantel i varje hand. Ta det lugnt, tiden räcker till båda benen. Knä över tår för balans och kontroll." },
+        { name: "Byt till tåhävningar", duration: 10, desc: "Ta en lätt vikt." },
+        { name: "Superset 1: Tåhävningar (2 ben upp / 1 ben ner) (Lätt vikt)", duration: 60, desc: "2 ben upp, 1 ben ner, långsamt excentriskt. Sikta på 10 reps per ben." },
+        { name: "Vila (Mellan superset)", duration: 45, desc: "Ett varv till." },
+        { name: "Superset 2: Split Squats, ett trappsteg lägre (Utan vikt)", duration: 100, desc: "8 reps per ben. Sätt främre foten ett trappsteg lägre än förra setet för större rörlighet. Gå bara så djupt som känns bra." },
+        { name: "Byt till tåhävningar", duration: 10, desc: "Ta en lätt vikt." },
+        { name: "Superset 2: Tåhävningar (2 ben upp / 1 ben ner) (Lätt vikt)", duration: 60, desc: "2 ben upp, 1 ben ner, långsamt excentriskt. Sikta på 10 reps per ben." },
         { name: "Vila (Mellan övningar)", duration: 30, desc: "Redo för Y-raises." },
         { name: "Y-raises (Set 1) (Utan vikt)", duration: 30, desc: "10 reps utan vikt. Raka armar i ett 'Y'." },
         { name: "Vila (Mellan set)", duration: 30, desc: "Kort vila." },
@@ -317,22 +288,20 @@
         { name: "Glute Bridge + Boll (Medicinboll)", duration: 30, desc: "10-15 reps. Kläm bollen mellan knäna." },
         { name: "Byt till band (Vila)", duration: 10, desc: "Sätt bandet runt knäna." },
         { name: "Glute Bridge + Band (Gummiband)", duration: 30, desc: "10-15 reps. Pressa knäna isär." },
-        { name: "Liggande Abduktion med band (Gummiband)", duration: 30, desc: "Ligg kvar på rygg med bandet mellan knäna. Tryck knäna utåt och håll emot långsamt på vägen in, kör flera repetitioner." },
         { name: "Byt till boll (Vila)", duration: 10, desc: "Ta bollen igen." },
         { name: "Glute Bridge + Boll (Medicinboll)", duration: 30, desc: "10-15 reps. Kläm hårt!" },
         { name: "Byt till band (Vila)", duration: 10, desc: "På med bandet." },
         { name: "Glute Bridge + Band (Gummiband)", duration: 30, desc: "10-15 reps." },
-        { name: "Liggande Abduktion med band (Gummiband)", duration: 30, desc: "Ligg kvar på rygg med bandet mellan knäna. Tryck knäna utåt och håll emot på vägen in." },
         { name: "Byt till baksidalår glidningar (Vila)", duration: 10, desc: "Fötterna med strumpor på golvet." },
         { name: "Baksidalår glidningar (Kroppsvikt / Strumpor)", duration: 30, desc: "Sätt fötterna vid rumpan liggandes på rygg, gå upp med rumpan i glutebridge och glid långsamt med fötterna ifrån kroppen." },
         { name: "Vila (Mellan övningar)", duration: 30, desc: "Ta av bandet. Redo för sidoplanka." },
-        { name: "Sidoplanka (Höger) (Kroppsvikt)", duration: 60, desc: "Ligg på höger sida. Håll höften uppe." },
+        { name: "Sidoplanka (Höger) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Ligg på höger sida. Håll höften uppe." },
         { name: "Byt sida", duration: 15, desc: "Rulla till vänster." },
-        { name: "Sidoplanka (Vänster) (Kroppsvikt)", duration: 60, desc: "Stöd på vänster underarm." },
+        { name: "Sidoplanka (Vänster) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Stöd på vänster underarm." },
         { name: "Vila (Mellan set)", duration: 45, desc: "Vila kort." },
-        { name: "Sidoplanka (Höger) (Kroppsvikt)", duration: 60, desc: "Sista högersidan!" },
+        { name: "Sidoplanka (Höger) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Sista högersidan!" },
         { name: "Byt sida", duration: 15, desc: "Rulla till vänster." },
-        { name: "Sidoplanka (Vänster) (Kroppsvikt)", duration: 60, desc: "Sista bålövningen!" },
+        { name: "Sidoplanka (Vänster) (Lätt vikt)", duration: 45, desc: "Håll en lätt vikt mot höften. Sista bålövningen!" },
         { name: "Vila (Mellan övningar)", duration: 30, desc: "Gör dig redo för superset med Tibs och Sittande rodd." },
         { name: "Superset 1: Tib raises (Lätt vikt)", duration: 45, desc: "15-20 reps med tibbar och lätt vikt." },
         { name: "Byt övning (Mellan tibs och rodd)", duration: 15, desc: "Sätt dig tillrätta med gummibandet för rodd." },
@@ -496,10 +465,7 @@
             window.speechSynthesis.speak(unlockUtterance);
         }
 
-        if (type === 'own') {
-            activeWorkout = createPlan(loadSurvey().answers).steps;
-            activeWorkoutTitle = "Ditt eget pass";
-        } else if (type === 'short') {
+        if (type === 'short') {
             activeWorkout = shortWorkoutProgram;
             activeWorkoutTitle = "Kort Återhämtningspass";
         } else {
@@ -515,7 +481,6 @@
         timerEl.style.display = "block";
         
         menuScreen.style.display = "none";
-        resultScreen.style.display = "none";
         historyScreen.style.display = "none";
         workoutScreen.style.display = "block";
         
@@ -536,9 +501,6 @@
         workoutScreen.style.display = "none";
         historyScreen.style.display = "none";
         wishScreen.style.display = "none";
-        surveyScreen.style.display = "none";
-        resultScreen.style.display = "none";
-        updateOwnButton();
         menuScreen.style.display = "flex";
     }
 
@@ -761,7 +723,7 @@
         });
     }
 
-    // ÖNSKA EN ÄNDRING
+    // ÖNSKA EN ÄNDRING: texten delas (sms, mejl ...). Saknas delningsmeny kopieras den.
     function showWish() {
         menuScreen.style.display = "none";
         wishStatusEl.textContent = "";
@@ -780,294 +742,26 @@
             wishTextEl.focus();
             return;
         }
-        if (await shareText("Önskemål till träningsappen:\n" + wish, wishStatusEl)) wishTextEl.value = "";
-    }
-
-    // Delar text via mobilens delningsmeny. Saknas den kopieras texten.
-    async function shareText(text, statusEl) {
+        const text = "Önskemål till träningsappen:\n" + wish;
         if (navigator.share) {
             try {
                 await navigator.share({ text });
-                statusEl.textContent = "Tack! Texten är delad.";
-                return true;
+                wishTextEl.value = "";
+                wishStatusEl.textContent = "Tack! Önskemålet är delat.";
+                return;
             } catch (e) {
                 if (e.name === "AbortError") {
-                    statusEl.textContent = "Inget skickades.";
-                    return false;
+                    wishStatusEl.textContent = "Inget skickades. Texten finns kvar.";
+                    return;
                 }
             }
         }
         try {
             await navigator.clipboard.writeText(text);
-            statusEl.textContent = "Texten är kopierad men inte skickad. Klistra in den i ett meddelande.";
+            wishStatusEl.textContent = "Texten är kopierad men inte skickad. Klistra in den i ett meddelande.";
         } catch (e) {
-            statusEl.textContent = "Det gick inte att skicka eller kopiera.";
+            wishStatusEl.textContent = "Det gick inte att skicka. Markera texten och kopiera den själv.";
         }
-        return false;
-    }
-
-    // =========================================================
-    // FRÅGEFORMULÄR + EGET PASS
-    // Svaren sparas bara i den här mobilen (localStorage).
-    // =========================================================
-    const PAIN = Array.from({ length: 11 }, (_, i) => [i, String(i)]);
-    const SURVEY = [
-        { id: "goal", q: "Vad är viktigast för dig?", o: [["pain", "Mindre ont i knät"], ["run", "Kunna springa och hoppa"], ["strong", "Bli starkare"], ["daily", "Orka mer i vardagen"]] },
-        { id: "jump", q: "Vill du själv kunna springa och hoppa?", o: [["yes", "Ja"], ["maybe", "Kanske längre fram"], ["no", "Nej"]] },
-        { id: "painStairs", q: "Hur ont gör knät när du går i trappor?", h: "0 = ingen smärta, 10 = värsta tänkbara", o: PAIN },
-        { id: "painTraining", q: "Hur ont gör knät som mest under träningspasset?", h: "0 = ingen smärta, 10 = värsta tänkbara", o: PAIN },
-        { id: "painAfter", q: "Hur ont gör knät dagen efter passet?", h: "0 = ingen smärta, 10 = värsta tänkbara", o: PAIN },
-        { id: "knee", q: "Vilket knä gäller det?", o: [["right", "Höger"], ["left", "Vänster"], ["both", "Båda"]] },
-        { id: "signs", q: "Har knät gjort något av detta den senaste månaden?", h: "Du kan välja flera.", multi: true, o: [["swollen", "Svullnat"], ["locks", "Låst sig"], ["gives", "Vikit sig"], ["none", "Inget av detta"]] },
-        { id: "health", q: "Stämmer något av detta på dig?", h: "Du kan välja flera.", multi: true, o: [["chest", "Bröstsmärta eller yrsel vid ansträngning"], ["heart", "Hjärtsjukdom"], ["bp", "Högt blodtryck"], ["bone", "Benskörhet"], ["none", "Inget av detta"]] },
-        { id: "physio", q: "Vad har läkare eller fysioterapeut sagt om din träning?", o: [["jump", "Styrketräning och hopp är okej"], ["strength", "Styrketräning är okej"], ["none", "Jag har inte frågat"]] },
-        { id: "chair", q: "Kan du resa dig från en stol 5 gånger utan att ta hjälp av händerna?", o: [["easy", "Ja, lätt"], ["hard", "Ja, men det är jobbigt"], ["no", "Nej"]] },
-        { id: "balance", q: "Hur länge kan du stå på ett ben?", h: "Stå nära en vägg om du provar.", o: [["low", "Under 10 sekunder"], ["mid", "10–30 sekunder"], ["high", "Mer än 30 sekunder"]] },
-        { id: "calf", q: "Hur många tåhävningar klarar du på ett ben?", h: "Ta stöd mot en vägg.", o: [["low", "0–5"], ["mid", "6–15"], ["high", "Fler än 15"]] },
-        { id: "load", q: "Vilken vikt använder du i knäböj nu?", o: [["none", "Ingen vikt"], ["light", "Lätt vikt"], ["medium", "Medelvikt eller tyngre"]] },
-        { id: "feel", q: "Hur känns huvudpasset du kör nu?", o: [["hard", "För tungt"], ["ok", "Lagom"], ["easy", "För lätt"]] },
-        { id: "time", q: "Hur långt får ett pass vara?", o: [[20, "Cirka 20 minuter"], [30, "Cirka 30 minuter"], [40, "Cirka 40 minuter"]] },
-        { id: "days", q: "Hur många dagar i veckan vill du köra passet?", o: [[1, "1 dag"], [2, "2 dagar"], [3, "3 dagar"]] },
-        { id: "gear", q: "Vad har du tillgång till?", h: "Du kan välja flera.", multi: true, o: [["stairs", "Trappa eller låg pall"], ["back", "Ryggextensionmaskin"], ["band", "Gummiband"], ["weights", "Hantlar"], ["none", "Inget av detta"]] },
-        { id: "note", q: "Är det något mer vi ska veta?", h: "Till exempel en övning du vill slippa. Du kan lämna det tomt.", text: true }
-    ];
-    const SURVEY_KEY = "training_survey";
-    const surveyScreen = document.getElementById("survey-screen");
-    const resultScreen = document.getElementById("result-screen");
-    let surveyIndex = 0;
-    let surveyAnswers = {};
-
-    function loadSurvey() {
-        try { return JSON.parse(localStorage.getItem(SURVEY_KEY)) || {}; } catch (e) { return {}; }
-    }
-    function storeSurvey(done) {
-        try { localStorage.setItem(SURVEY_KEY, JSON.stringify({ answers: surveyAnswers, done: done, date: Date.now() })); } catch (e) {}
-    }
-    function isAnswered(item) {
-        const v = surveyAnswers[item.id];
-        return item.text || (item.multi ? Array.isArray(v) && v.length > 0 : v !== undefined);
-    }
-
-    function startSurvey() {
-        const saved = loadSurvey();
-        surveyAnswers = saved.answers || {};
-        const firstOpen = SURVEY.findIndex(item => !isAnswered(item));
-        surveyIndex = saved.done || firstOpen < 0 ? 0 : firstOpen;
-        menuScreen.style.display = "none";
-        resultScreen.style.display = "none";
-        surveyScreen.style.display = "block";
-        renderSurvey();
-    }
-
-    function renderSurvey() {
-        const item = SURVEY[surveyIndex];
-        const value = surveyAnswers[item.id];
-        document.getElementById("survey-count").textContent = `Fråga ${surveyIndex + 1} av ${SURVEY.length}`;
-        document.getElementById("survey-bar").style.width = (surveyIndex / SURVEY.length * 100) + "%";
-        document.getElementById("survey-question").textContent = item.q;
-        document.getElementById("survey-help").textContent = item.h || "";
-        const box = document.getElementById("survey-options");
-        box.className = item.o === PAIN ? "pain" : "";
-        box.innerHTML = "";
-        if (item.text) {
-            const area = document.createElement("textarea");
-            area.maxLength = 500;
-            area.setAttribute("aria-label", item.q);
-            area.value = value || "";
-            area.oninput = () => { surveyAnswers[item.id] = area.value; storeSurvey(false); };
-            box.appendChild(area);
-        } else {
-            item.o.forEach(([id, label]) => {
-                const button = document.createElement("button");
-                const chosen = item.multi ? (value || []).includes(id) : value === id;
-                button.className = "survey-option";
-                button.textContent = label;
-                button.setAttribute("aria-pressed", chosen);
-                button.onclick = () => chooseAnswer(item, id);
-                box.appendChild(button);
-            });
-        }
-        document.getElementById("survey-back").style.visibility = surveyIndex ? "visible" : "hidden";
-        const next = document.getElementById("survey-next");
-        next.disabled = !isAnswered(item);
-        next.textContent = surveyIndex === SURVEY.length - 1 ? "Skapa mitt pass" : "Nästa ➔";
-    }
-
-    function chooseAnswer(item, id) {
-        if (item.multi) {
-            let list = surveyAnswers[item.id] || [];
-            if (list.includes(id)) list = list.filter(x => x !== id);
-            else list = id === "none" ? ["none"] : list.filter(x => x !== "none").concat(id);
-            surveyAnswers[item.id] = list;
-        } else {
-            surveyAnswers[item.id] = id;
-        }
-        storeSurvey(false);
-        renderSurvey();
-    }
-
-    function surveyStep(direction) {
-        if (direction > 0 && !isAnswered(SURVEY[surveyIndex])) return;
-        surveyIndex += direction;
-        if (surveyIndex < SURVEY.length) return renderSurvey();
-        surveyIndex = SURVEY.length - 1;
-        storeSurvey(true);
-        surveyScreen.style.display = "none";
-        showResult();
-    }
-
-    // Reglerna som gör svar till pass. Ändra här om passet ska bli annorlunda.
-    function createPlan(a) {
-        const has = (id, x) => (a[id] || []).includes(x);
-        const pain = Math.max(a.painStairs, a.painTraining, a.painAfter);
-        const kneeSigns = !has("signs", "none");
-        if (has("health", "chest")) {
-            return { stop: true, steps: [], notes: ["Du svarade att du får bröstsmärta eller yrsel vid ansträngning. Vänta med träningen och kontakta vården först. Ring 112 om du har bröstsmärta som inte går över."] };
-        }
-
-        let level = "normal";
-        if (pain >= 6 || a.painAfter >= 4 || kneeSigns || a.chair === "no" || a.feel === "hard") level = "easy";
-        else if (pain <= 2 && a.chair === "easy" && a.feel === "easy" && a.goal !== "pain") level = "strong";
-
-        const notes = [];
-        if (level === "easy") notes.push("Passet är lugnt eftersom knät eller kroppen behöver en mjukare start.");
-        if (level === "normal") notes.push("Passet ligger på mellannivå utifrån dina svar.");
-        if (level === "strong") notes.push("Passet är lite tuffare eftersom du har lite ont och klarar det nuvarande passet lätt.");
-        if (kneeSigns) notes.push("Knät har svullnat, låst sig eller vikit sig. Låt en fysioterapeut eller läkare titta på det.");
-        if (has("health", "heart") || has("health", "bp")) notes.push("Fråga vården om styrketräning passar dig. Andas hela tiden och håll inte andan när du tar i.");
-        if (has("health", "bone")) notes.push("Vid benskörhet: håll ryggen rak och undvik att böja den framåt med vikt.");
-
-        const jumpBlocked = [];
-        if (pain > 3) jumpBlocked.push("smärtan är högst 3 av 10");
-        if (kneeSigns) jumpBlocked.push("knät är undersökt");
-        if (a.chair !== "easy" || a.balance === "low" || a.calf === "low") jumpBlocked.push("benstyrkan och balansen är bättre");
-        if (has("health", "heart") || has("health", "bone") || a.physio !== "jump") jumpBlocked.push("vården har sagt att hopp är okej");
-        const bounce = a.jump !== "no" && jumpBlocked.length === 0;
-        if (a.jump !== "no") {
-            notes.push(bounce ? "Små studsar är med som första steg mot att springa och hoppa." : "Studs och hopp väntar tills " + jumpBlocked.join(", ") + ".");
-        }
-
-        const weight = a.load === "none" || level === "easy" || !has("gear", "weights") ? "Utan vikt." : (a.load === "light" ? "Lätt vikt." : "Samma vikt som du brukar.");
-        const reps = { easy: 8, normal: 10, strong: 12 }[level];
-        const steps = [];
-        const add = (name, duration, desc) => steps.push({ name, duration, desc });
-        const sets = (count, rest, make) => {
-            for (let i = 1; i <= count; i++) {
-                make(` (Set ${i} av ${count})`);
-                add("Vila", rest, "Andas lugnt.");
-            }
-        };
-        const bothSides = (name, seconds, desc) => tag => {
-            add(`${name} höger${tag}`, seconds, desc);
-            add("Byt sida", 10, "Gör dig redo för vänster.");
-            add(`${name} vänster${tag}`, seconds, desc);
-        };
-        const short = a.time === 20, long = a.time === 40;
-
-        add("Marsch på stället", 90, "Höga knän i lugn takt. Sving med armarna.");
-        add("Uppvärmning knäböj", 60, "Små, mjuka knäböj utan vikt.");
-        if (bounce) sets(2, 45, tag => add("Små studsar" + tag, 20, "10 små studsar på två ben. Håll i ett stöd och landa mjukt. Sluta om det gör ont."));
-
-        sets(short || level === "easy" ? 2 : 3, 75, tag => level === "easy"
-            ? add("Res dig från stol" + tag, 50, `${reps} reps. Res dig lugnt och sätt dig långsamt. Ta hjälp av händerna om det behövs.`)
-            : add("Knäböj" + tag, 60, `${reps} reps, 3 sekunder ner. ${weight} Gå bara så djupt som känns bra.`));
-        if (has("gear", "stairs")) {
-            sets(short ? 1 : 2, 60, bothSides("Långsamma stepdowns", 45, `${level === "easy" ? 6 : 8} reps. Lågt steg, håll i dig och sänk långsamt.`));
-        } else {
-            sets(short ? 1 : 2, 60, tag => add("Höftlyft" + tag, 50, `${reps} reps på rygg. Lyft höften och sänk långsamt.`));
-        }
-        if (has("gear", "back")) {
-            sets(short ? 1 : 2, 45, tag => add("Ryggresning" + tag, 60, `${reps} reps utan vikt. Sänk kontrollerat och res dig till rak linje.`));
-        } else {
-            sets(short ? 1 : 2, 45, tag => add("Höftfällning" + tag, 60, `${reps} reps. Rak rygg, skjut höften bakåt. ${weight}`));
-        }
-        if (level === "easy" || a.calf === "low") {
-            sets(2, 45, tag => add("Tåhävning på två ben" + tag, 50, "10 reps. Håll i ett stöd och sänk långsamt."));
-        } else {
-            sets(short ? 1 : 2, 45, bothSides("Tåhävning på ett ben,", 50, "10 reps. Håll i ett stöd och sänk långsamt."));
-        }
-        if (has("gear", "band") || has("gear", "weights")) {
-            const how = has("gear", "band") ? "gummiband" : "hantlar";
-            sets(short ? 1 : 2, 45, tag => add(`Rodd med ${how}${tag}`, 45, `${reps} reps. Rak rygg, dra armbågarna bakåt.`));
-        }
-        if (!short) {
-            const hold = { easy: 20, normal: 40, strong: 50 }[level];
-            sets(2, 45, bothSides("Sidoplanka", hold, "Håll höften uppe och andas. Sätt ner knät om det blir tungt."));
-        }
-        if (long || a.balance === "low" || a.goal === "daily") {
-            sets(long ? 2 : 1, 20, bothSides("Balans på ett ben,", 30, "Stå nära en vägg och håll blicken still."));
-        }
-        if (long) sets(2, 45, tag => add("Höftlyft med paus" + tag, 50, `${reps} reps på rygg. Håll 2 sekunder högst upp.`));
-
-        while (/^Vila/.test(steps[steps.length - 1].name)) steps.pop();
-        const minutes = Math.round(steps.reduce((sum, s) => sum + s.duration, 0) / 60);
-        steps.push({ name: "Passet är klart!", duration: 1, desc: "Otroligt bra jobbat!" });
-
-        notes.push(`Kör passet ${a.days === 1 ? "1 dag" : a.days + " dagar"} i veckan${a.days > 1 ? " med minst en vilodag emellan" : ""}. Fortsätt gärna med promenaderna.`);
-        notes.push("Sluta varje set när du har 2–3 reps kvar. Smärta upp till 3 av 10 är okej om knät känns som vanligt nästa dag. Annars gör du mindre nästa gång.");
-        notes.push("Svara på frågorna igen om 4 veckor, så anpassas passet.");
-        return { stop: false, level, minutes, steps, notes };
-    }
-
-    // Slår ihop set till rader, till exempel "3 × Knäböj"
-    function planLines(plan) {
-        const count = new Map();
-        plan.steps.slice(0, -1).forEach(s => {
-            if (/^(Vila|Byt)/.test(s.name)) return;
-            const key = s.name.replace(/ \(Set.*\)/, "").replace(/,? (höger|vänster)$/, " per sida");
-            const row = count.get(key) || { sets: 0, side: / per sida$/.test(key), desc: s.desc };
-            row.sets++;
-            count.set(key, row);
-        });
-        return [...count].map(([name, r]) => ({ name: `${r.side ? r.sets / 2 : r.sets} × ${name}`, desc: r.desc }));
-    }
-
-    function showResult() {
-        const plan = createPlan(loadSurvey().answers);
-        menuScreen.style.display = "none";
-        resultScreen.style.display = "block";
-        document.getElementById("result-title").textContent = plan.stop ? "Prata med vården först" : `Ditt pass: ${plan.minutes} minuter`;
-        const notes = document.getElementById("result-notes");
-        const list = document.getElementById("result-list");
-        notes.innerHTML = "";
-        list.innerHTML = "";
-        plan.notes.forEach(text => { const li = document.createElement("li"); li.textContent = text; notes.appendChild(li); });
-        if (!plan.stop) planLines(plan).forEach(row => {
-            const div = document.createElement("div");
-            div.className = "history-item";
-            const title = document.createElement("div");
-            title.className = "history-title";
-            title.textContent = row.name;
-            const desc = document.createElement("div");
-            desc.className = "history-comment";
-            desc.textContent = row.desc;
-            div.append(title, desc);
-            list.appendChild(div);
-        });
-        document.getElementById("result-start").style.display = plan.stop ? "none" : "";
-        document.getElementById("result-status").textContent = "";
-        window.scrollTo(0, 0);
-    }
-
-    function shareResult() {
-        const answers = loadSurvey().answers;
-        const plan = createPlan(answers);
-        const lines = SURVEY.map(item => {
-            const v = answers[item.id];
-            const label = x => (item.o.find(o => o[0] === x) || [])[1];
-            return `${item.q} ${item.text ? (v || "-") : item.multi ? v.map(label).join(", ") : label(v)}`;
-        });
-        const program = plan.stop ? "Inget pass: vården bör kontaktas först." : `${plan.minutes} minuter\n` + planLines(plan).map(r => r.name).join("\n");
-        shareText(`Svar från träningsappen\n${lines.join("\n")}\n\nPass:\n${program}`, document.getElementById("result-status"));
-    }
-
-    function updateOwnButton() {
-        const saved = loadSurvey();
-        const own = document.getElementById("own-btn");
-        const plan = saved.done ? createPlan(saved.answers) : null;
-        own.style.display = plan ? "" : "none";
-        if (plan) document.getElementById("own-info").textContent = plan.stop ? "Prata med vården först" : `Ca ${plan.minutes} minuter, efter dina svar`;
-        document.getElementById("survey-btn").textContent = saved.done ? "📝 Ändra mina svar" : "📝 Svara på frågor och få ett eget pass";
     }
 
     function escapeHtml(text) {
@@ -1081,8 +775,6 @@
 
     // Initiera appen korrekt vid laddning
     showMenu();
-    // Frågorna kommer först tills de är besvarade
-    if (!loadSurvey().done) startSurvey();
 </script>
 </body>
 </html>
