@@ -148,6 +148,46 @@
         #benchmark-info { color: #4caf50; font-weight: bold; margin-bottom: 15px; }
         #benchmark-info:empty { display: none; }
 
+        /* Färg för övning, vila och test */
+        .container { transition: background-color 0.5s ease; }
+        body[data-kind="exercise"], body[data-kind="exercise"] .container { background-color: #14301c; }
+        body[data-kind="rest"], body[data-kind="rest"] .container { background-color: #10294a; }
+        body[data-kind="test"], body[data-kind="test"] .container { background-color: #402a06; }
+        body[data-kind="rest"] h1 { color: #90caf9; }
+        body[data-kind="test"] h1, body[data-kind="test"] #benchmark-info { color: #ffb74d; }
+        #step-kind { font-weight: bold; letter-spacing: 0.08em; color: #fff; }
+        #back-btn { background-color: #555; color: white; }
+        #back-btn:disabled { opacity: 0.4; cursor: default; }
+
+        /* Startsidan */
+        .card-info { font-size: 0.9rem; font-weight: normal; color: #ccc; margin-top: 6px; line-height: 1.4; }
+        .next-up { background-color: #1f5c2e; }
+        #menu-advice { color: #ddd; margin: 0; line-height: 1.4; }
+        #resume-box { display: none; background: #3b2a08; border: 2px solid #ff9800; border-radius: 12px; padding: 15px; }
+        #resume-box button { background-color: #ff9800; color: #121212; width: 100%; }
+        #resume-box #discard-btn { background: none; color: #ddd; font-weight: normal; padding: 12px 0 0; }
+
+        /* Frågor efter passet */
+        .lift-row { margin-bottom: 14px; }
+        .lift-row > div { display: flex; gap: 8px; align-items: center; margin-top: 5px; }
+        .lift-row input { width: 100%; min-width: 0; flex: 1; font-size: 1.2rem; padding: 8px; text-align: center; background: #181818; color: #fff; border: 1px solid #555; border-radius: 8px; box-sizing: border-box; }
+        .lift-row span { color: #ccc; font-size: 0.9rem; }
+        .form-hint { color: #bbb; font-size: 0.9rem; line-height: 1.4; margin: 4px 0 14px; }
+        .scale { margin: 18px 0; }
+        .scale output { float: right; font-weight: bold; color: #ff9800; }
+        .scale input { width: 100%; height: 40px; margin: 4px 0 0; accent-color: #4caf50; touch-action: pan-y; }
+        .scale-ends { display: flex; justify-content: space-between; color: #bbb; font-size: 0.85rem; }
+        #log-error { color: #ffb74d; font-weight: bold; margin-bottom: 10px; }
+        #log-error:empty { display: none; }
+
+        /* Kurvor */
+        #curve-box { text-align: left; margin-bottom: 20px; }
+        #curve-select { width: 100%; font-size: 1.1rem; padding: 12px; background: #181818; color: #fff; border: 1px solid #555; border-radius: 8px; margin: 6px 0 12px; }
+        .curve { background: #222; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+        .curve svg { display: block; width: 100%; height: auto; }
+        .curve-title { font-weight: bold; }
+        .curve-value { color: #ddd; min-height: 1.4em; margin: 4px 0; }
+
         /* Önska en ändring */
         #wish-btn { background-color: #555; color: white; font-size: 0.95rem; padding: 12px 18px; }
         #wish-screen label, #wish-screen p { display: block; color: #ddd; line-height: 1.4; margin: 0 0 12px; }
@@ -160,14 +200,20 @@
     <!-- SKÄRM 1: VAL AV TRÄNINGSPASS -->
     <div id="menu-screen">
         <h1>Välj dagens pass 💪</h1>
-        <p style="color: #bbb; margin-bottom: 20px;">Välj vilket träningspass du vill köra idag:</p>
-        <button class="workout-option-btn" onclick="selectWorkout('a')">
+        <div id="resume-box">
+            <button id="resume-btn" onclick="resumeWorkout()"></button>
+            <button id="discard-btn" onclick="discardWorkout()">Nej, släng det påbörjade passet</button>
+        </div>
+        <p id="menu-advice"></p>
+        <button class="workout-option-btn" id="card-a" onclick="selectWorkout('a')">
             🏋️‍♀️ Pass A
             <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Knäböj, step-ups, ryggresning. Ca 44 minuter</div>
+            <div class="card-info" id="last-a"></div>
         </button>
-        <button class="workout-option-btn" onclick="selectWorkout('b')">
+        <button class="workout-option-btn" id="card-b" onclick="selectWorkout('b')">
             🏋️‍♀️ Pass B
             <div style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Split squats, stepdowns, RDL. Ca 46 minuter</div>
+            <div class="card-info" id="last-b"></div>
         </button>
         <button class="workout-option-btn" onclick="selectWorkout('short')" style="border-color: #ff9800;">
             ⚡ Kort Återhämtningspass
@@ -185,6 +231,7 @@
     <!-- SKÄRM 2: SJÄLVA TRÄNINGSPASSET -->
     <div id="workout-screen">
         <div id="progress-container"><div id="progress-bar"></div></div>
+        <div id="step-kind"></div>
         <h1 id="exercise-name">Gör dig redo!</h1>
         <div id="description">Tryck på start när du är redo att börja passet.</div>
         <div id="timer">00:00</div>
@@ -197,6 +244,7 @@
         <div id="up-next">Nästa: -</div>
         
         <div class="btn-group" id="controls-group">
+            <button id="back-btn" onclick="previousStep()">← Tillbaka</button>
             <button id="start-btn" onclick="toggleTimer()">Start</button>
             <button id="next-btn" onclick="nextStep()">Nästa ➔</button>
             <button id="mute-btn" onclick="toggleMute()">🔊 Röst På</button>
@@ -206,9 +254,22 @@
         <div id="log-summary">
             <h3>📝 Spara träningspass</h3>
             <div id="log-date"></div>
-            <label style="font-size: 0.9rem; color: #ccc; display: block; margin-bottom: 5px;">Kommentar (känsla, reps, framsteg):</label>
+            <div id="lift-form"></div>
+            <div class="scale">
+                <label for="pain-input">Hade du ont?</label> <output id="pain-value" for="pain-input"></output>
+                <input type="range" id="pain-input" min="0" max="10" step="1">
+                <div class="scale-ends"><span>0 = inget ont</span><span>10 = värsta tänkbara</span></div>
+            </div>
+            <div class="scale">
+                <label for="feeling-input">Hur gick passet?</label> <output id="feeling-value" for="feeling-input"></output>
+                <input type="range" id="feeling-input" min="0" max="10" step="1">
+                <div class="scale-ends"><span>0 = mycket dåligt</span><span>10 = toppen</span></div>
+            </div>
+            <label for="log-comment" style="font-size: 0.9rem; color: #ccc; display: block; margin-bottom: 5px;">Kommentar (frivilligt):</label>
             <textarea id="log-comment" placeholder="Hur kändes kroppen idag?"></textarea>
+            <div id="log-error" role="alert"></div>
             <button id="save-log-btn" onclick="saveWorkoutLog()">💾 Spara pass & Gå till menyn</button>
+            <button onclick="previousStep()" style="background: none; color: #ccc; width: 100%; font-weight: normal;">← Tillbaka till passet</button>
         </div>
 
         <div>
@@ -219,7 +280,11 @@
     <!-- SKÄRM 3: TRÄNINGSHISTORIK -->
     <div id="history-screen">
         <h1>Träningsdagbok 📜</h1>
-        <div id="benchmark-list" style="text-align: left;"></div>
+        <div id="curve-box">
+            <label for="curve-select">📈 Din utveckling</label>
+            <select id="curve-select" onchange="renderCurve()"></select>
+            <div id="curve-output"></div>
+        </div>
         <div class="history-list" id="history-container">
             <!-- Här hamnar sparade pass -->
         </div>
@@ -414,6 +479,14 @@
     // Globala variabler
     let activeWorkout = passAProgram;
     let activeWorkoutTitle = "Pass A";
+    let activeWorkoutType = "a";
+    let sessionId = 0;  // vilket genomfört pass som pågår
+    let finishedAt = 0;
+    const WORKOUTS = {
+        a: { title: "Pass A", steps: passAProgram },
+        b: { title: "Pass B", steps: passBProgram },
+        short: { title: "Kort Återhämtningspass", steps: shortWorkoutProgram }
+    };
     let currentStep = 0;
     let timeLeft = 0;
     let timerInterval = null;
@@ -421,8 +494,6 @@
     let isMuted = false;
     let completedDateTimeStr = "";
     let audioCtx = null;
-
-    const backgroundColors = ["#121212", "#1a2a3a", "#2c1c38", "#1c3829", "#38231c", "#1e1e1e"];
 
     // DOM-element
     const menuScreen = document.getElementById("menu-screen");
@@ -517,7 +588,7 @@
         }
     }
 
-    function selectWorkout(type) {
+    function selectWorkout(type, resume = null) {
         initAudio();
         
         // "Lås upp" talsyntesen för iPhone/Android genom att läsa en osynlig text vid klicket
@@ -526,17 +597,12 @@
             window.speechSynthesis.speak(unlockUtterance);
         }
 
-        if (type === 'short') {
-            activeWorkout = shortWorkoutProgram;
-            activeWorkoutTitle = "Kort Återhämtningspass";
-        } else if (type === 'b') {
-            activeWorkout = passBProgram;
-            activeWorkoutTitle = "Pass B";
-        } else {
-            activeWorkout = passAProgram;
-            activeWorkoutTitle = "Pass A";
-        }
-        currentStep = 0;
+        activeWorkoutType = type;
+        activeWorkout = WORKOUTS[type].steps;
+        activeWorkoutTitle = WORKOUTS[type].title;
+        currentStep = resume ? resume.step : 0;
+        sessionId = resume ? resume.sessionId : Date.now();
+        finishedAt = resume ? resume.finishedAt : 0;
         isRunning = false;
         
         logSummary.style.display = "none";
@@ -549,10 +615,15 @@
         workoutScreen.style.display = "block";
         
         keepAwake(true);
-        updateUI(true); // Läs upp första övningen
+        updateUI(true); // Läs upp övningen
+        if (resume && resume.timeLeft > 0 && !isSelfPaced(activeWorkout[currentStep])) {
+            timeLeft = Math.min(resume.timeLeft, activeWorkout[currentStep].duration);
+            formatTime(timeLeft);
+        }
     }
 
     function showMenu() {
+        if (workoutScreen.style.display === "block") saveProgress();
         if (timerInterval) clearInterval(timerInterval);
         isRunning = false;
         keepAwake(false);
@@ -568,6 +639,8 @@
         historyScreen.style.display = "none";
         wishScreen.style.display = "none";
         menuScreen.style.display = "flex";
+        document.body.removeAttribute("data-kind");
+        renderMenu();
     }
 
     function playWarningPling() {
@@ -621,9 +694,15 @@
         }
     }
 
-    function updateBackground() {
-        const randomColor = backgroundColors[Math.floor(Math.random() * backgroundColors.length)];
-        document.body.style.backgroundColor = randomColor;
+    // Grönt = övning, blått = vila eller byte, orange = test
+    function stepKind(step) {
+        if (isSelfPaced(step)) return "test";
+        return /^(Vila|Byt|Den utrustning)/.test(step.name) ? "rest" : "exercise";
+    }
+
+    function showStepKind(kind) {
+        document.body.dataset.kind = kind;
+        document.getElementById("step-kind").textContent = { exercise: "ÖVNING", rest: "VILA / FÖRBERED", test: "TEST" }[kind] || "";
     }
 
     function updateUI(shouldSpeak = false) {
@@ -642,12 +721,16 @@
             
             if (shouldSpeak) speakExercise("Passet är klart, otroligt bra jobbat!");
             
+            showStepKind("done");
             fireConfetti(true);
             showLogForm();
+            saveProgress();
             return;
         }
 
         const step = activeWorkout[currentStep];
+        showStepKind(stepKind(step));
+        document.getElementById("back-btn").disabled = currentStep === 0;
         nameEl.textContent = step.name;
         descEl.textContent = step.desc;
         
@@ -663,6 +746,10 @@
         formatTime(timeLeft);
 
         showBenchmarkStep(step);
+        const lift = findLift(step.name);
+        const lastLift = lift && lastLiftResult(lift.id);
+        if (lastLift) benchmarkInfo.textContent = "Förra gången: " + liftText(lift, lastLift);
+        saveProgress();
 
         if (shouldSpeak) {
             speakExercise(step.name);
@@ -693,8 +780,10 @@
 
     function saveBenchmark(id, value, unit) {
         const all = loadBenchmarks();
-        all.push({ id, value, unit, timestamp: Date.now() });
-        try { localStorage.setItem("workout_benchmarks", JSON.stringify(all)); } catch (e) {}
+        // Gör hon om testet i samma pass ersätts det förra försöket
+        const kept = all.filter(b => !(b.id === id && b.session === sessionId));
+        kept.push({ id, value, unit, timestamp: Date.now(), session: sessionId });
+        try { localStorage.setItem("workout_benchmarks", JSON.stringify(kept)); } catch (e) {}
     }
 
     function benchmarkText(b) {
@@ -760,7 +849,7 @@
     }
 
     function finishBenchmark(id, value, unit) {
-        const earlier = loadBenchmarks(id);
+        const earlier = loadBenchmarks(id).filter(b => b.session !== sessionId);
         const record = earlier.length > 0 && value > bestBenchmark(earlier).value;
         saveBenchmark(id, value, unit);
         currentStep++;
@@ -774,23 +863,282 @@
         }
     }
 
-    function renderBenchmarks() {
-        const box = document.getElementById("benchmark-list");
+    // =========================================================
+    // STYRKEÖVNINGAR: vikt och reps fylls i efter passet
+    // match = början på övningens namn i passet
+    // =========================================================
+    const LIFTS = [
+        { id: "squat", workout: "a", match: "Djup knäböj", label: "Knäböj", kg: "", reps: 8 },
+        { id: "stepup", workout: "a", match: "Step-ups", label: "Step-ups", perHand: true, kg: 3, reps: 8 },
+        { id: "backext", workout: "a", match: "Ryggresning", label: "Ryggresning", kg: 0, reps: 10 },
+        { id: "tib", workout: "a", match: "Tib raises", label: "Tib raises", kg: "", reps: 15 },
+        { id: "split", workout: "b", match: "Split squats på trappa", label: "Split squats", perHand: true, kg: 3, reps: 8 },
+        { id: "calf", workout: "b", match: "Tåhävningar", label: "Tåhävningar", kg: "", reps: 10 },
+        { id: "stepdown", workout: "b", match: "Långsamma stepdowns", label: "Stepdowns", kg: "", reps: 8 },
+        { id: "rdl", workout: "b", match: "Raka marklyft", label: "Raka marklyft (RDL)", perHand: true, kg: 3, reps: 10 },
+        { id: "shoulders", workout: "b", match: "Axlar och armar", label: "Axlar och armar", perHand: true, kg: 3, reps: 10 }
+    ];
+    const isNumber = value => typeof value === "number";
+    const showNumber = value => value.toLocaleString("sv-SE");
+
+    function findLift(stepName) { return LIFTS.find(lift => stepName.startsWith(lift.match)); }
+
+    function loadLogs() {
+        let logs = [];
+        try { logs = JSON.parse(localStorage.getItem("workout_logs")) || []; } catch (e) {}
+        return logs.sort((a, b) => a.timestamp - b.timestamp);
+    }
+
+    function lastLiftResult(id) {
+        const log = loadLogs().reverse().find(l => l.lifts && l.lifts[id]);
+        return log && log.lifts[id];
+    }
+
+    function liftText(lift, result) {
+        const parts = [];
+        if (result.kg === 0) parts.push("utan vikt");
+        else if (isNumber(result.kg)) parts.push((lift.perHand ? "2 × " : "") + showNumber(result.kg) + " kg");
+        if (isNumber(result.reps)) parts.push(result.reps + " reps");
+        return parts.join(", ");
+    }
+
+    function buildLiftForm() {
+        const box = document.getElementById("lift-form");
         box.innerHTML = "";
+        const lifts = LIFTS.filter(lift => lift.workout === activeWorkoutType);
+        if (!lifts.length) return;
+        const hint = document.createElement("p");
+        hint.className = "form-hint";
+        hint.textContent = "Vilken vikt och hur många reps per set? Ändra det som inte stämmer. Töm båda rutorna om du hoppade över övningen.";
+        box.appendChild(hint);
+        lifts.forEach(lift => {
+            const last = lastLiftResult(lift.id);
+            const start = last || lift;
+            const row = document.createElement("div");
+            row.className = "lift-row";
+            row.innerHTML = `<strong>${lift.label}</strong>
+                <div><input id="kg-${lift.id}" inputmode="decimal" autocomplete="off" aria-label="${lift.label}, kilo"><span>${lift.perHand ? "kg/hand" : "kg"}</span>
+                <input id="reps-${lift.id}" inputmode="numeric" autocomplete="off" aria-label="${lift.label}, reps"><span>reps</span></div>`;
+            box.appendChild(row);
+            document.getElementById("kg-" + lift.id).value = isNumber(start.kg) ? showNumber(start.kg) : "";
+            document.getElementById("reps-" + lift.id).value = isNumber(start.reps) ? start.reps : "";
+        });
+    }
+
+    // Ger { lifts } eller { error }
+    function readLiftForm() {
+        const lifts = {};
+        for (const lift of LIFTS.filter(l => l.workout === activeWorkoutType)) {
+            const kgText = document.getElementById("kg-" + lift.id).value.trim().replace(",", ".");
+            const repsText = document.getElementById("reps-" + lift.id).value.trim();
+            if (!kgText && !repsText) continue;
+            const kg = kgText ? Number(kgText) : null;
+            const reps = repsText ? Number(repsText) : null;
+            if (kg !== null && !(kg >= 0 && kg <= 200)) return { error: lift.label + ": skriv vikten som en siffra, till exempel 3 eller 7,5." };
+            if (reps !== null && !(Number.isInteger(reps) && reps >= 1 && reps <= 100)) return { error: lift.label + ": skriv antal reps som ett heltal, till exempel 8." };
+            lifts[lift.id] = { kg, reps };
+        }
+        return { lifts };
+    }
+
+    // Skalorna räknas som obesvarade tills hon rör dem
+    const scales = ["pain", "feeling"].map(id => {
+        const scale = { id, input: document.getElementById(id + "-input"), output: document.getElementById(id + "-value"), value: null };
+        const answer = () => { scale.value = Number(scale.input.value); scale.output.textContent = scale.value + " av 10"; };
+        ["input", "change", "click"].forEach(type => scale.input.addEventListener(type, answer));
+        return scale;
+    });
+    function resetScales() {
+        scales.forEach(scale => {
+            scale.value = null;
+            scale.input.value = scale.id === "pain" ? 0 : 5;
+            scale.output.textContent = "Dra för att svara";
+        });
+    }
+
+    // =========================================================
+    // PÅBÖRJAT PASS: sparas hela tiden så att det går att fortsätta
+    // =========================================================
+    function saveProgress() {
+        if (!sessionId || currentStep === 0) return;
+        const state = { type: activeWorkoutType, step: currentStep, name: activeWorkout[currentStep].name, timeLeft, sessionId, finishedAt, savedAt: Date.now() };
+        try { localStorage.setItem("workout_progress", JSON.stringify(state)); } catch (e) {}
+    }
+
+    function loadProgress() {
+        try {
+            const state = JSON.parse(localStorage.getItem("workout_progress"));
+            const step = state && WORKOUTS[state.type].steps[state.step];
+            // Gäller i 12 timmar, och bara om passet ser likadant ut som då
+            if (step && step.name === state.name && Date.now() - state.savedAt < 12 * 3600 * 1000) return state;
+        } catch (e) {}
+        return null;
+    }
+
+    function clearProgress() { localStorage.removeItem("workout_progress"); }
+
+    function discardWorkout() { clearProgress(); renderMenu(); }
+
+    function resumeWorkout() {
+        const state = loadProgress();
+        if (!state) return renderMenu();
+        selectWorkout(state.type, state);
+    }
+
+    // =========================================================
+    // STARTSIDAN: vilket pass som är näst på tur och förra vikterna
+    // =========================================================
+    function daysSince(timestamp) {
+        return Math.round((new Date().setHours(0, 0, 0, 0) - new Date(timestamp).setHours(0, 0, 0, 0)) / 86400000);
+    }
+    function daysText(days) { return days <= 0 ? "i dag" : days === 1 ? "i går" : "för " + days + " dagar sedan"; }
+
+    function renderMenu() {
+        const logs = loadLogs();
+        const state = loadProgress();
+        document.getElementById("resume-box").style.display = state ? "block" : "none";
+        if (state) {
+            const w = WORKOUTS[state.type];
+            document.getElementById("resume-btn").textContent = state.step >= w.steps.length - 1
+                ? "📝 Spara " + w.title + " som du gjorde klart"
+                : "▶ Fortsätt " + w.title + " (steg " + (state.step + 1) + " av " + (w.steps.length - 1) + ")";
+        }
+
+        const lastMain = logs.filter(l => l.title !== WORKOUTS.short.title).pop();
+        const next = lastMain && lastMain.title === "Pass A" ? "b" : "a";
+        const advice = document.getElementById("menu-advice");
+        if (!lastMain) {
+            advice.textContent = "Börja med Pass A.";
+        } else {
+            const days = daysSince(lastMain.timestamp);
+            const done = "Du körde " + (/^Pass [AB]$/.test(lastMain.title) ? lastMain.title : "huvudpasset") + " " + daysText(days) + ". ";
+            advice.textContent = days < 3
+                ? done + "Vila eller kör korta passet. Nästa blir " + WORKOUTS[next].title + "."
+                : done + "Dags för " + WORKOUTS[next].title + "!";
+        }
+
+        ["a", "b"].forEach(type => {
+            document.getElementById("card-" + type).classList.toggle("next-up", type === next);
+            const last = logs.filter(l => l.title === WORKOUTS[type].title).pop();
+            const weights = last && last.lifts
+                ? LIFTS.filter(l => last.lifts[l.id]).map(l => l.label + ": " + liftText(l, last.lifts[l.id])) : [];
+            const box = document.getElementById("last-" + type);
+            box.innerHTML = "";
+            (last ? ["Förra gången, " + shortDate(last.timestamp), ...weights] : []).forEach(text => {
+                const line = document.createElement("div");
+                line.textContent = text;
+                box.appendChild(line);
+            });
+        });
+    }
+
+    // =========================================================
+    // KURVOR
+    // =========================================================
+    function shortDate(timestamp) { return new Date(timestamp).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }); }
+
+    // Varje val ger en eller flera kurvor: { title, points: [{ t, v }], text(v), max }
+    function curveChoices() {
+        const logs = loadLogs();
+        const choices = [];
+        const add = (label, curves) => {
+            curves = curves.filter(c => c.points.length);
+            if (curves.length) choices.push({ label, curves });
+        };
         Object.keys(BENCHMARKS).forEach(id => {
             const list = loadBenchmarks(id);
-            if (!list.length) return;
-            const item = document.createElement("div");
-            item.className = "history-item";
-            const title = document.createElement("div");
-            title.className = "history-title";
-            title.textContent = "📈 " + BENCHMARKS[id] + ": bäst " + benchmarkText(bestBenchmark(list));
-            const values = document.createElement("div");
-            values.className = "history-comment";
-            values.textContent = list.slice(-6).map(b => new Date(b.timestamp).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }) + ": " + benchmarkText(b)).join("\n");
-            item.append(title, values);
-            box.appendChild(item);
+            const unit = list.length ? list[0].unit : "s";
+            add(BENCHMARKS[id], [{ title: unit === "reps" ? "Antal reps" : "Tid", points: list.map(b => ({ t: b.timestamp, v: b.value })), text: v => benchmarkText({ value: v, unit }) }]);
         });
+        LIFTS.forEach(lift => {
+            const points = key => logs.filter(l => l.lifts && l.lifts[lift.id] && isNumber(l.lifts[lift.id][key])).map(l => ({ t: l.timestamp, v: l.lifts[lift.id][key] }));
+            const kg = points("kg");
+            add(lift.label, [
+                { title: lift.perHand ? "Vikt per hand" : "Vikt", points: kg.some(p => p.v > 0) ? kg : [], text: v => showNumber(v) + " kg" },
+                { title: "Reps per set", points: points("reps"), text: v => v + " reps" }
+            ]);
+        });
+        [["Smärta efter passen", "pain"], ["Hur passen gick", "feeling"]].forEach(([label, key]) =>
+            add(label, [{ title: label + ", 0-10", max: 10, points: logs.filter(l => isNumber(l[key])).map(l => ({ t: l.timestamp, v: l[key] })), text: v => v + " av 10" }]));
+        return choices;
+    }
+
+    function renderCurveMenu() {
+        const select = document.getElementById("curve-select");
+        const chosen = select.value;
+        select.innerHTML = "";
+        const choices = curveChoices();
+        select.style.display = choices.length ? "block" : "none";
+        choices.forEach(choice => select.add(new Option(choice.label, choice.label)));
+        if (choices.some(c => c.label === chosen)) select.value = chosen;
+        renderCurve();
+    }
+
+    function renderCurve() {
+        const output = document.getElementById("curve-output");
+        output.innerHTML = "";
+        const choice = curveChoices().find(c => c.label === document.getElementById("curve-select").value);
+        if (!choice) {
+            output.innerHTML = "<p class='form-hint'>Här kommer dina kurvor när du har sparat ett pass.</p>";
+            return;
+        }
+        choice.curves.forEach(curve => output.appendChild(drawCurve(curve)));
+    }
+
+    function drawCurve({ title, points, text, max }) {
+        const box = document.createElement("div");
+        box.className = "curve";
+        const heading = document.createElement("div");
+        heading.className = "curve-title";
+        heading.textContent = title;
+        const value = document.createElement("div");
+        value.className = "curve-value";
+        box.append(heading, value);
+
+        const W = 300, H = 150, left = 10, right = 290, top = 14, bottom = 122;
+        const highest = max || Math.max(...points.map(p => p.v)) * 1.15 || 1;
+        const t0 = points[0].t, t1 = points[points.length - 1].t;
+        const x = p => t1 === t0 ? (left + right) / 2 : left + (p.t - t0) / (t1 - t0) * (right - left);
+        const y = p => bottom - p.v / highest * (bottom - top);
+        const ns = "http://www.w3.org/2000/svg";
+        const draw = (tag, attrs, content) => {
+            const el = document.createElementNS(ns, tag);
+            Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+            if (content) el.textContent = content;
+            svg.appendChild(el);
+            return el;
+        };
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", title + ": " + points.map(p => shortDate(p.t) + " " + text(p.v)).join(", "));
+        draw("line", { x1: left, x2: right, y1: bottom, y2: bottom, stroke: "#666" });
+        draw("polyline", { points: points.map(p => x(p) + "," + y(p)).join(" "), fill: "none", stroke: "#4caf50", "stroke-width": 2, "stroke-linejoin": "round" });
+        const dots = points.map(p => draw("circle", { cx: x(p), cy: y(p), r: points.length > 25 ? 2.5 : 4.5, fill: "#4caf50", stroke: "#222", "stroke-width": 1.5 }));
+        draw("text", { x: left, y: 142, fill: "#bbb", "font-size": 12 }, shortDate(t0));
+        if (shortDate(t1) !== shortDate(t0)) draw("text", { x: right, y: 142, fill: "#bbb", "font-size": 12, "text-anchor": "end" }, shortDate(t1));
+
+        // Tryck eller dra i kurvan för att läsa av ett pass
+        const pick = i => {
+            value.textContent = shortDate(points[i].t) + ": " + text(points[i].v);
+            dots.forEach((dot, k) => dot.setAttribute("fill", k === i ? "#ffffff" : "#4caf50"));
+        };
+        const pickNearest = event => {
+            const area = svg.getBoundingClientRect();
+            const at = (event.clientX - area.left) / area.width * W;
+            pick(points.reduce((best, p, i) => Math.abs(x(p) - at) < Math.abs(x(points[best]) - at) ? i : best, 0));
+        };
+        svg.style.touchAction = "pan-y";
+        svg.addEventListener("pointermove", pickNearest);
+        svg.addEventListener("pointerdown", pickNearest);
+        pick(points.length - 1);
+        box.appendChild(svg);
+        const hint = document.createElement("div");
+        hint.className = "form-hint";
+        hint.style.margin = "4px 0 0";
+        hint.textContent = points.length > 1 ? "Först: " + text(points[0].v) + ". Senast: " + text(points[points.length - 1].v) + ". Tryck på en punkt för att se den." : "Kurvan börjar efter nästa gång.";
+        box.appendChild(hint);
+        return box;
     }
 
     // Håller skärmen tänd under passet, så att det går att stoppa stoppuret
@@ -802,7 +1150,14 @@
         } catch (e) { wakeLock = null; }
     }
     document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && workoutScreen.style.display === "block") { wakeLock = null; keepAwake(true); }
+        if (workoutScreen.style.display !== "block") return;
+        if (document.visibilityState === "visible") {
+            wakeLock = null;
+            keepAwake(true);
+            if (isRunning) tickCountdown(); // räkna ikapp direkt
+        } else {
+            saveProgress();
+        }
     });
 
     function formatTime(seconds) {
@@ -811,63 +1166,81 @@
         timerEl.textContent = `${m}:${s}`;
     }
 
+    let endAt = 0; // klockslag då steget är slut, så att tiden stämmer även om telefonen varit låst
+    const MAX_CATCH_UP = 5 * 60 * 1000;
+
+    function stopCountdown() {
+        clearInterval(timerInterval);
+        isRunning = false;
+        startBtn.textContent = "Start";
+        startBtn.style.backgroundColor = "#4caf50";
+    }
+
     function toggleTimer() {
         if (currentStep >= activeWorkout.length - 1) return;
         initAudio();
         if (isSelfPaced(activeWorkout[currentStep])) return handleSelfPaced(activeWorkout[currentStep]);
 
         if (isRunning) {
-            clearInterval(timerInterval);
+            stopCountdown();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-            startBtn.textContent = "Start";
-            startBtn.style.backgroundColor = "#4caf50";
-        } else {
-            if (timeLeft <= 0) timeLeft = activeWorkout[currentStep].duration;
-            timerInterval = setInterval(() => {
-                timeLeft--;
-                formatTime(timeLeft);
-                
-                if (timeLeft === 3) playWarningPling();
-                
-                if (timeLeft <= 0) {
-                    currentStep++;
-                    playSuccessSound();
-                    updateBackground();
-                    
-                    if (currentStep >= activeWorkout.length - 1) {
-                        clearInterval(timerInterval);
-                        isRunning = false;
-                        startBtn.textContent = "Start";
-                        updateUI(true);
-                    } else {
-                        timeLeft = activeWorkout[currentStep].duration;
-                        if (isSelfPaced(activeWorkout[currentStep])) {
-                            clearInterval(timerInterval);
-                            isRunning = false;
-                        }
-                        updateUI(true);
-                        fireConfetti(false);
-                    }
-                }
-            }, 1000);
-            startBtn.textContent = "Paus";
-            startBtn.style.backgroundColor = "#f44336";
+            saveProgress();
+            return;
         }
-        isRunning = !isRunning;
+        if (timeLeft <= 0) timeLeft = activeWorkout[currentStep].duration;
+        endAt = Date.now() + timeLeft * 1000;
+        clearInterval(timerInterval);
+        timerInterval = setInterval(tickCountdown, 250);
+        isRunning = true;
+        startBtn.textContent = "Paus";
+        startBtn.style.backgroundColor = "#f44336";
+    }
+
+    function tickCountdown() {
+        const now = Date.now();
+        const left = Math.ceil((endAt - now) / 1000);
+        if (left > 0) {
+            if (left === timeLeft) return;
+            timeLeft = left;
+            formatTime(timeLeft);
+            if (timeLeft === 3) playWarningPling();
+            return;
+        }
+
+        // Steget är slut. Var telefonen låst en stund räknas även nästa steg ikapp,
+        // men var den borta länge stannar passet på nästa steg i stället.
+        const goneTooLong = now - endAt > MAX_CATCH_UP;
+        do {
+            currentStep++;
+            const step = activeWorkout[currentStep];
+            if (goneTooLong || currentStep >= activeWorkout.length - 1 || isSelfPaced(step)) {
+                stopCountdown();
+                break;
+            }
+            endAt += step.duration * 1000;
+        } while (endAt <= now);
+        if (isRunning) timeLeft = Math.ceil((endAt - now) / 1000);
+        playSuccessSound();
+        updateUI(true);
+        if (currentStep < activeWorkout.length - 1) fireConfetti(false);
     }
 
     function nextStep() {
         if (currentStep >= activeWorkout.length - 1) return;
-        clearInterval(timerInterval);
-        isRunning = false;
-        startBtn.textContent = "Start";
-        startBtn.style.backgroundColor = "#4caf50";
-        
+        stopCountdown();
         playSuccessSound();
         fireConfetti(false);
-        
         currentStep++;
-        updateBackground();
+        updateUI(true);
+    }
+
+    function previousStep() {
+        if (currentStep === 0) return;
+        stopCountdown();
+        currentStep--;
+        finishedAt = 0;
+        logSummary.style.display = "none";
+        controlsGroup.style.display = "flex";
         updateUI(true);
     }
 
@@ -875,27 +1248,45 @@
         controlsGroup.style.display = "none";
         logSummary.style.display = "block";
         
-        const now = new Date();
+        if (!finishedAt) finishedAt = Date.now();
+        const now = new Date(finishedAt);
         const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
         completedDateTimeStr = now.toLocaleDateString('sv-SE', options);
         
+        buildLiftForm();
+        resetScales();
+        document.getElementById("log-error").textContent = "";
         logDateEl.textContent = "📅 Datum & Tid: " + completedDateTimeStr;
     }
 
     function saveWorkoutLog() {
+        const errorEl = document.getElementById("log-error");
+        const { lifts, error } = readLiftForm();
+        errorEl.textContent = error || "";
+        if (error) return;
         const commentText = logCommentEl.value.trim() || "Passet genomfört utan kommentarer.";
         
         const logEntry = {
             id: Date.now(),
             dateStr: completedDateTimeStr,
-            timestamp: Date.now(),
+            timestamp: finishedAt || Date.now(),
             title: activeWorkoutTitle,
-            comment: commentText
+            comment: commentText,
+            lifts,
+            pain: scales[0].value,
+            feeling: scales[1].value
         };
 
         let logs = JSON.parse(localStorage.getItem("workout_logs") || "[]");
         logs.push(logEntry);
-        localStorage.setItem("workout_logs", JSON.stringify(logs));
+        try {
+            localStorage.setItem("workout_logs", JSON.stringify(logs));
+        } catch (e) {
+            errorEl.textContent = "Det gick inte att spara på telefonen. Ta en skärmbild och försök igen.";
+            return;
+        }
+        clearProgress();
+        sessionId = 0;
 
         alert("Ditt träningspass har sparats i dagboken! 💪");
         
@@ -911,7 +1302,7 @@
         menuScreen.style.display = "none";
         workoutScreen.style.display = "none";
         historyScreen.style.display = "block";
-        renderBenchmarks();
+        renderCurveMenu();
 
         let logs = JSON.parse(localStorage.getItem("workout_logs") || "[]");
         logs.sort((a, b) => b.timestamp - a.timestamp);
@@ -929,7 +1320,12 @@
             item.innerHTML = `
                 <div class="history-date">📅 ${log.dateStr}</div>
                 <div class="history-title">🏋️‍♀️ ${log.title}</div>
-                <div class="history-comment">${escapeHtml(log.comment)}</div>
+                <div class="history-comment">${escapeHtml([
+                    ...LIFTS.filter(l => log.lifts && log.lifts[l.id]).map(l => l.label + ": " + liftText(l, log.lifts[l.id])),
+                    isNumber(log.pain) ? "Ont: " + log.pain + " av 10" : "",
+                    isNumber(log.feeling) ? "Så gick passet: " + log.feeling + " av 10" : "",
+                    log.comment
+                ].filter(Boolean).join("\n"))}</div>
             `;
             historyContainer.appendChild(item);
         });
